@@ -1,9 +1,246 @@
 # Security audit and implementation plan
 
 Assessment date: 2026-11-10 (Asia/Calcutta)  
-Mode: source audit plus incremental local implementation. Batches 1–7 contain source changes; runtime and deployment gates remain open.
+Mode: source audit plus incremental local implementation through batch 17; runtime and deployment gates remain open.
 Skill: `ecommerce-security-hardener` and its controls/verification references.  
 Related requirements: [Security blueprint](08-security.md), [production checklist](15-production-readiness-checklist.md), [password recovery](PASSWORD-RECOVERY.md).
+
+## Implementation status — batch 17 (2026-11-11)
+
+The reported local login 403 was reproduced at localhost:5173. Vite's development
+proxy rewrote Host to localhost:8080 while preserving Origin http://localhost:5173.
+Spring correctly treated that as cross-origin and returned Invalid CORS request under
+the exact-origin policy.
+
+The development proxy now preserves the browser Host (changeOrigin false) and forwards
+Origin unchanged. A same-origin frontend/API request remains same-origin at Spring;
+a foreign Origin still reaches the real CORS filter for rejection.
+
+- A real Vite HTTP fixture reproduced two Host-preservation failures before the fix;
+  all three proxy transport checks passed afterward (localhost, 127.0.0.1, and foreign
+  Origin preservation). The fixture substitutes only its upstream target.
+- The running localhost:5173 service accepted the updated config. A same-origin POST
+  without CSRF now returns the existing CSRF_INVALID problem response. Fetching a
+  real CSRF token/session and submitting nonexistent synthetic credentials returns
+  the expected generic 401. A foreign-origin POST still returns 403 Invalid CORS request.
+- Added npm run test:dev-proxy and its frontend CI step. The test uses owned loopback
+  HTTP servers and needs no application database or credentials.
+- Production TypeScript/Vite build, scoped lint, and whitespace checks passed.
+
+Follow-up: the new proxy fixture initially shared the developer server's default
+node_modules/.vite cache. The resulting stale optimized React, ReactDOM, and JSX-runtime
+URLs returned 504 while HTML/main.tsx still returned 200, leaving the browser blank.
+The fixture now uses a unique owned temporary cache and removes only that cache after
+closing its server. Vite was restarted with forced dependency optimization. After
+rerunning all three isolated proxy tests beside the live server, its entry and all
+nine referenced modules/styles returned 200, and a fresh browser load rendered the
+homepage without observed console warnings/errors. This also verifies that the
+test fixture no longer interferes with the running development cache.
+
+No real account credentials were entered, and no production CORS change or deployment
+was performed. Payment-specific CSP verification remains pending as recorded in batch 16.
+[Batch 17 evidence](../output/security-hardening-dev-cors-20261111/README.md).
+
+## Implementation status — batch 16 (2026-11-11)
+
+Local PostgreSQL and Redis were offline because Docker's engine was stopped. Docker
+Desktop and the existing Compose services were started; PostgreSQL accepted connections
+on host port 5433 and Redis returned PONG on 6379. A local validation startup connected
+successfully and found schema V58 already current. Another backend was already listening
+on 8080, so the existing instance was used for subsequent read-only checks.
+
+The real backend emits nosniff and X-Frame-Options DENY. A realistic Nginx fixture
+reproduced duplicate security headers under the previous proxy configuration
+(observed failure: nosniff, nosniff).
+
+Both Nginx configs now filter those two upstream headers and emit one reviewed copy
+in the API location. APIs retain X-Frame-Options DENY and use enforced CSP
+frame-ancestors none; storefront documents and assets keep SAMEORIGIN/self framing.
+The API location repeats the other browser headers because local add_header
+directives disable server-level inheritance. Backend no-store and other upstream
+headers remain intact. Resource source rules still remain report-only.
+
+### Verification
+
+- Both shipping configs passed Nginx/Windows syntax checks and 14 HTTP fixture cases,
+  including public API 200 and anonymous auth 401 with realistic Spring headers.
+- Three negative controls were rejected: omitted asset CSP, premature resource-policy
+  enforcement, and duplicated upstream/proxy headers.
+- Seven read-only HTTP checks passed through local Nginx against the real backend.
+- The browser rendered the homepage and catalog; all 14 observed catalog/logo images
+  loaded from the same origin or images.unsplash.com. No CSP console messages were
+  observed in these sampled pages.
+
+Local built frontend: http://127.0.0.1:18080/ (backend 8080).
+The agent-owned Nginx can be stopped from the workspace root with:
+node tmp/stop-local-security-nginx.mjs
+
+The operator confirmed that Razorpay is disabled in the current local backend.
+Payment checkout was excluded from local verification. A follow-up passed 14 existing
+authentication/session/CSRF/cart API checks using separate disposable PostgreSQL/Redis
+services and a sandbox fixture backend. Its processes, containers, volumes, and runtime
+credential file were cleaned up successfully.
+
+In the actual local browser, one item was added to an initially empty guest cart,
+anonymous checkout required sign-in, and the item was removed to restore the empty
+cart. No credentials were entered, no order was placed, and no CSP messages were
+observed in these sampled flows. This does not establish authenticated-browser or
+administrator-upload CSP coverage. Payment-specific resource enforcement still needs
+Razorpay sandbox evidence when the integration is enabled.
+
+[Non-payment follow-up evidence](../output/security-hardening-nonpayment-20261111/README.md).
+The older Render deployment is not verification of the latest source and still needs
+redeployment. No deployment was performed here.
+
+Reproducible fixture, local HTTP results, browser observations, and limits:
+[batch 16 evidence](../output/security-hardening-batch16-20261111/README.md).
+
+## Implementation status — batch 15 (2026-11-11)
+
+SEC-09 now enforces a limited document policy on both Nginx configurations and their
+asset locations:
+
+~~~text
+base-uri 'self'; object-src 'none'; frame-ancestors 'self'
+~~~
+
+The application source contains no object, embed, or base elements. This policy blocks
+plugin/object embeds, restricts base URL overrides to the same origin, and prevents
+outside sites from framing the application (consistent with the existing SAMEORIGIN
+header). Frame ancestry does not restrict the application's own payment iframe.
+
+The enforced policy deliberately has no default-src, script-src, connect-src, img-src,
+or frame-src. These resource restrictions remain exclusively in the separate report-only
+candidate from batch 14 until real catalog and Razorpay sandbox flows are observed.
+The enforced policy and the report-only candidate have different purposes and values;
+report-only does not relax an enforced restriction. Full CSP resource enforcement and
+script injection protection are not claimed.
+
+### Verification and reusable check
+
+- The TypeScript/Vite production build passed; existing Sass deprecation notices remain.
+- Both Nginx server configurations passed syntax checks using official portable
+  Nginx/Windows 1.31.8. Twelve HTTP checks passed against the compiled frontend:
+  homepage, SPA deep route, JavaScript asset, conditional 304, missing-asset 404, and
+  proxied 401, for each config. Both policies and the other browser headers were
+  consistent, including responses affected by Nginx add_header inheritance.
+- Two negative fixtures were rejected: removing only the asset location's enforced
+  CSP reproduced the inheritance regression, and promoting the unverified resource
+  policy triggered the guard against premature resource enforcement.
+- Scoped lint for the new checker and Git whitespace checks passed.
+- Added frontend command:
+  npm run check:browser-headers -- http://127.0.0.1:18080/
+  Run it against the built site served by Nginx, not Vite's development server.
+  It also checks that the entry script is bundled, inline/Tailwind CDN scripts are
+  absent, immutable assets support conditional reads, and anonymous auth responses
+  are not cacheable.
+
+The HTTP fixture uses a fake upstream returning 401. It verifies proxy response
+headers, not real backend authentication, provider calls, or browser CSP execution.
+Only filesystem/CA paths, listen ports, and the upstream address are substituted in
+the copied server blocks. Docker's engine was unavailable, so the deployed Linux
+container itself was not tested. The local frontend/backend were also unavailable;
+actual catalog-image origins and sandbox checkout remain a release gate. No deployment
+or real application/provider mutation was performed.
+
+The report-only style-src still includes unsafe-inline for existing inline component
+styles. The external Google Fonts stylesheet needs its host allowlisted; a Google
+Fonts link alone is not a reason to grant unsafe-inline.
+
+Retained commands, results, limits, and the reproducible fixture:
+[batch 15 evidence](../output/security-hardening-batch15-20261111/README.md).
+
+Rollout: deploy the reviewed configuration to a test environment, run the header check,
+then exercise catalog/account/cart/upload and Razorpay sandbox flows with DevTools.
+Review exact resource origins before promoting any resource directive. To roll back
+this batch, remove only the new limited enforced header from both server and asset
+locations and retain the report-only candidate and existing browser headers.
+
+## Implementation status — batch 14 (2026-11-11)
+
+SEC-09 remains in report-only mode. The browser-loaded Tailwind CDN and its inline
+configuration were removed from react-ui-ecommerce-app/index.html. The Tailwind
+component that used those classes is not imported by the active storefront, so this
+change does not add Tailwind/PostCSS build dependencies or change the package lockfile.
+
+### Changes in this batch
+
+- Removed the https://cdn.tailwindcss.com script and inline tailwind-config block.
+- Kept the existing storefront stylesheet imports and Google Fonts links unchanged.
+- Updated nginx.conf and nginx.conf.template to retain a report-only candidate
+  policy on the main site and /assets/ responses. The same security headers are
+  repeated in /assets/ because local add_header directives prevent inheritance
+  from the server block.
+- Removed script-src unsafe-inline and the Tailwind CDN origin from the candidate
+  policy because neither is needed after removing the inline config and CDN.
+- No enforced Content-Security-Policy header is enabled yet. Real catalog image
+  hosts and Razorpay runtime network/frame origins have not been observed; enforcing
+  the current candidate could block product images or payment checkout.
+
+The candidate policy currently names same-origin app/API requests, the observed Google
+Fonts hosts, the Razorpay checkout script/frame host, and the source-coded Unsplash demo
+image host. Its img-src and connect-src restrictions are intentionally useful for
+finding missing origins in report-only mode. There is no report-uri/report-to
+collector configured, so violations are visible in browser DevTools; they are not sent
+to a server-side reporting endpoint.
+
+Current report-only candidate (duplicated on the server and /assets/ locations):
+
+```text
+default-src 'self'; base-uri 'self'; object-src 'none'; worker-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self'; frame-src 'self' https://checkout.razorpay.com
+```
+
+### Runtime checks required before enforcement
+
+In a non-production deployment with representative catalog data and Razorpay sandbox
+checkout, use DevTools Console and Network while exercising these flows:
+
+1. Load the homepage, catalog, product details, and any customer/admin image uploads.
+   Record every remote image hostname reported against img-src. Add only confirmed
+   exact origins to the candidate.
+2. Complete the Razorpay sandbox checkout flow. Record the script, frame, connect-src,
+   and any other CSP violation origins generated by the checkout SDK. Do not infer or
+   add guessed Razorpay hosts and do not use a broad https: source for scripts,
+   connections, or frames.
+3. Exercise sign-in, registration, account, cart, and order flows and check that the
+   candidate does not report unexpected same-origin resource violations.
+4. Confirm the Content-Security-Policy-Report-Only header is present on /,
+   /assets/, and /api/ responses. Check for any upstream header that could
+   replace or duplicate it.
+5. After the observed origins are reviewed and the candidate produces no unexplained
+   violations, promote it to an enforced Content-Security-Policy in both Nginx
+   configs and repeat the storefront, authentication, and payment checks before release.
+
+### Limitations and future hardening
+
+- The candidate still allows unsafe-inline for styles to accommodate the current
+  Google Fonts stylesheet setup. Self-hosting Inter and Material Symbols is a possible
+  follow-up to remove this exception.
+- Catalog image CDN and Razorpay runtime origins remain unknown until observed in the
+  deployed test environment.
+- This batch updates source configuration only; no frontend build, browser flow, Nginx
+  syntax check, or production deployment was performed.
+
+## Implementation status — batch 13 (2026-11-11)
+
+SEC-09 adds a report-only Content Security Policy to both the production Nginx
+template and local Nginx config. The header is repeated in `/assets/` because that
+location defines its own cache header and does not inherit the server-level
+`add_header` values. The policy records the currently observed Tailwind CDN, Google
+Fonts, Razorpay checkout script, same-origin application/API, data/blob images,
+and HTTPS-hosted catalog images. It disables object embeds and constrains the base
+URL, form destinations, and framing. It is explicitly report-only, so it does not
+block or alter current user flows.
+
+This is an initial observation policy, not an enforced allowlist. `unsafe-inline`
+remains for the inline Tailwind configuration and inline styles; image hosts are
+open to HTTPS because catalog media URLs are data-driven. `connect-src` only names
+the same origin, so Razorpay or any other external connections will appear as
+violations during checkout and can be reviewed before tightening. No CSP reporting
+collector is configured: inspect browser DevTools after deploying, exercise normal
+storefront/authentication/catalog/admin upload and Razorpay checkout flows in a test
+environment, and use the observed origins to refine the policy. No frontend build,
+Nginx parse, or browser verification was run for this batch.
 
 ## Implementation status — batch 12 (2026-11-10)
 
@@ -12,7 +249,7 @@ names exceeded `authentication_request_throttles.scope VARCHAR(24)`. Those write
 failed closed as HTTP 503, so all database-upload requests were rejected. The
 application now uses shorter upload scope names, and forward-only V58 admits them
 without altering V55–V57 history. V57's oversized names are retained in history;
-no request uses them. A fresh clean build is pending after this correction.
+no request uses them. The operator reports that `./gradlew clean build` now completes successfully after this correction.
 
 ## Implementation status — batch 11 (2026-11-10)
 

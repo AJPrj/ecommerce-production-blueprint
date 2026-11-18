@@ -1,6 +1,511 @@
 # E-Commerce Implementation Tracker
 
-Last updated: 2026-11-10
+Last updated: 2026-11-18
+
+### Purchased variant labels across order views — 2026-11-18
+
+- Customer order/checkout quote items and customer/staff tracking items expose
+  `variantName`. Order reads use the existing immutable variant-name snapshot;
+  no catalog rename is substituted into historical labels and no migration is
+  required. Shared UI formatting retains SKU identification for older responses.
+- Variant names now appear in account history and search, reserved checkout,
+  confirmation, GST notes, customer tracking and shipment/cancellation lists,
+  cancellation/return controls, staff preview/workbench and package quantity
+  controls. Existing cart labels use the shared formatter; existing commercial
+  and invoice variant snapshots remain in place. Product-family listing titles
+  continue to represent families rather than inventing a selected SKU.
+- Verification: 104 distinct frontend tests across six suites and seven backend
+  tests passed, including a disposable PostgreSQL/Redis API test proving the
+  purchased name survives a catalog rename in customer history, tracking and
+  staff detail. A final 58-test rerun also covers full-workbench labels, reserved
+  checkout and submitting the correct same-name return variant after refresh.
+  Frontend production build, backend archive build, Java formatting and whitespace
+  checks passed; scoped UI lint retains its existing warnings and no errors.
+- Real-component customer/admin previews at 1280px and 375px show variant names
+  without horizontal overflow. The signed-in real account history confirms
+  Crusher Large (WH-BLK-124) and Standard (WH-BLK-123), with images intact. See
+  [customer sample](../tmp/customer-order-variants.jpg) and
+  [admin sample](../tmp/admin-order-variants.jpg).
+- The tested archive is running on local port 8080. Its in-memory login session
+  was restored by customer sign-in after restart. No order, catalog, payment,
+  authorization or provider configuration was mutated by this work.
+
+### Admin order preview thumbnails — 2026-11-18
+
+- The read-only quick-preview drawer now renders each line's existing API image
+  beside its saved name, SKU and quantities, with the shared product placeholder
+  for missing/broken images. Item rows wrap within a fixed thumbnail/text grid;
+  package rows, preview focus controls and actions retain their existing behavior.
+- All 22 quick-preview tests, production build, scoped lint and whitespace checks
+  passed. A real-component sample preview at 1280px and 375px loaded all four
+  thumbnails without drawer/page horizontal overflow. See
+  [sample preview](../tmp/admin-order-thumbnails.jpg). No backend/API/schema,
+  dependency, permission or provider-setting change was needed for this increment.
+
+### Customer order images and item expansion — 2026-11-18
+
+- Added nullable current catalog image/product references to customer order
+  items, resolved by purchased variant ID through shared image inheritance.
+  Reads batch order lines and catalog metadata after ownership validation;
+  financial snapshots and order names/SKUs remain unchanged. No migration.
+- Order cards expand remaining item types independently with a native button,
+  collapse control, ARIA state, visible focus and keyboard support. Failed images
+  reveal the existing icon without removing React-managed DOM nodes.
+- Verification: 43 frontend tests, six backend unit tests and one disposable
+  PostgreSQL/Redis API integration test passed. Frontend production build, backend
+  archive build, scoped Java formatting and whitespace checks passed. Scoped UI
+  lint retains one existing effect warning. Real-component sample previews at
+  1280px and 375px loaded four images without horizontal overflow; keyboard
+  expansion/collapse passed. The real account expansion was also checked before
+  restarting the local backend, which cleared its configured in-memory login
+  session. Sample preview: [expanded order](../tmp/order-history-expanded.jpg).
+- The tested backend archive is running locally on port 8080. After customer
+  sign-in, the real account history also confirmed all four expanded thumbnails
+  and the older order's thumbnail loaded successfully. No live orders,
+  catalog records, payments or provider settings were changed by this work.
+
+### Compact homepage shopping benefits — 2026-11-17
+
+- Replaced the wide assurance strip beneath the hero with four centered outline
+  icons above concise labels/captions: Carefully Curated, Secure Checkout,
+  Reliable Delivery and Thoughtful Packaging, following the supplied reference.
+- Capped the strip at 920px (previously 1264px), removed separators and reduced
+  padding. Four columns remain compact on mobile with balanced wrapping and
+  existing brand colors; decorative icons stay hidden from assistive technology.
+- Production build, the 11 existing ProductList tests, scoped lint and whitespace
+  checks passed. Browser checks measured a 920px by 77px desktop strip and no
+  horizontal overflow at 1440, 390 or 320px. No dependencies, backend, policies
+  or purchase behavior changed. See [preview](../output/homepage-benefits-20261117/benefits.jpg).
+
+### Storefront category and collection browsing — 2026-11-17
+
+- Replaced Previous/Next on category, All Products, collection and `/shop` pages
+  with fixed 12-product batches and an explicit Load more products button.
+  Existing cards remain during loading/failure, retries preserve the failed batch,
+  duplicate IDs are suppressed and the latest server totals determine the end.
+- Added a dedicated public TanStack infinite-query cache and cancellable catalog
+  reads. Effective filter keys isolate scopes and late responses. URL batch depth,
+  list/grid selection and per-entry session scroll offsets restore browsing after
+  product navigation or refresh without persisting product/customer data.
+- Removed the items-per-page selector, obsolete size preservation in category
+  links and the repeated templated promotional box. Existing collection intros
+  remain; no missing category descriptions or commercial claims are invented.
+- Widened category content to 1480px with responsive four/three/two/one-column
+  grids and matching skeletons. Keyboard load-more activation focuses the first
+  appended product, with accessible progress and retry states.
+- Verification: 158 distinct frontend tests passed across nine suites: the
+  155-case regression run plus the final 47-case category/API rerun containing
+  three additional cases for shrinking totals, oversized batch URLs and API
+  cancellation forwarding. Production build and scoped lint passed; the router
+  file retains its existing Fast Refresh warnings and the build its Sass notices.
+  Whitespace checks passed. Browser checks at 1440, 1280, 820, 390 and 320px
+  confirmed expected grid counts without horizontal overflow; live All Products
+  appending, final counts, product/Back restoration, featured selection and the
+  empty medicines category were checked using read-only catalog requests.
+- No new dependency, backend contract, migration, configuration, deployment or
+  live shopping mutation. Existing unrelated working-tree edits were retained.
+  See [verification and desktop preview](../output/catalog-browsing-20261117/README.md).
+
+### Admin Experience Completion & Preferences — Phase 5 — 2026-11-17
+
+- Added `adminPreferences.ts` and `adminPreferences.test.ts` implementing runtime theme resolution (`system`, `light`, `dark`) and density choices (`comfortable`, `compact`).
+- Synced `data-bs-theme` to both `.commerce-admin` and `#ca-portal-root` so modals, drawers, and popovers inherit dark mode without altering the storefront.
+- Extended `admin.scss` with scoped dark styling for surfaces, topbar, search, inputs, tables, cards, banners, and modals, plus compact density layout rules (13px working text, 6px 10px table row padding, compact action buttons).
+- Added accessible Theme cycle button (System → Dark → Light → System) and Density toggle button in `AdminLayout.tsx` topbar with live ARIA announcements and localStorage persistence.
+- Verification: 39 tests passed across `adminPreferences.test.ts`, `AdminPreferencesLayout.test.tsx`, and `AdminCommandPalette.test.tsx`. Scoped oxlint: 0 errors, 0 warnings. Production build passed cleanly in 5.21s. See [evidence](../output/admin-completion-20261117/README.md).
+
+### Analytics, Customer 360 & Audit Log — Phase 4 — 2026-11-17
+
+- **Analytics & Dashboard:** Added `dashboardAnalytics.ts` and updated `AdminDashboardPage.tsx` with equal-length prior period comparisons, safe zero-denominator delta safeguards (`New` for current > 0 with 0 prior, `Unavailable` for 0/0), metric toggle between Booked Merchandise Value and Order Count, and explicit IST timezone / snapshot disclosure.
+- **Customer 360 & Internal Staff Notes:** Added `customerNotes.ts` and enhanced `IdentityPages.tsx` with aggregate customer metrics (lifetime orders, joined date, customer ID) and durable internal staff notes with author email badge, note validation, and ISO timestamp audit trail.
+- **Audit Log Structured Transitions & Diffs:** Added `auditDiff.ts` and updated `AuditPage.tsx` with visual state transition badges (`Initial → ACTIVE` or `PENDING → CONFIRMED`), structured key-value diff disclosure masking sensitive keys (passwords, tokens, secrets), and one-click correlation ID copy.
+- Verification: 21 tests passed across `dashboardAnalytics.test.ts`, `AdminDashboardPage.test.tsx`, `CustomerNotes.test.tsx`, `IdentityPages.test.tsx`, `auditDiff.test.ts`, and `AuditPage.test.tsx`. Scoped oxlint: 0 errors, 0 warnings.
+
+### Multi-Variant Inventory Adjustment Workflow — Phase 3 Increment 5 — 2026-11-16
+
+- Added `multiVariantInventory.ts` and `MultiVariantInventoryModal.tsx` for batch variant inventory adjustments. Supports real-time projected stock calculations (`current → projected`), non-negative on-hand invariants, signed delta inputs, shared batch reason, sequential execution via `catalogApi.adjustInventory`, stable idempotency keys, and partial failure retry.
+- Integrated into `CatalogAdmin.tsx` with "Adjust variants ({count})" button for multi-variant products in `/admin/inventory` and `/admin/products`.
+- Verification: 7 tests passed in `MultiVariantInventoryModal.test.tsx` and 30 tests in `CatalogAdmin.test.tsx`. See [evidence](../output/admin-variant-inventory-20261116/README.md).
+
+### Catalog Quick-Edit Modal — Phase 3 Increment 4 — 2026-11-16
+
+- Added `catalogQuickEdit.ts` and `CatalogQuickEditModal.tsx` allowing staff to update core product metadata (name, base price, MRP, category, active status) from the catalog table without opening the full editor.
+- Enforces single-SKU price/MRP synchronization and multi-variant price protection. Preserves optimistic concurrency `version` tokens and traps focus.
+- Verification: 26 tests passed in `CatalogQuickEdit.test.tsx`. See [evidence](../output/admin-catalog-quick-edit-20261116/README.md).
+
+### Automated variant matrix — bounded Phase 3 increment — 2026-11-16
+
+- Added a Generate variant matrix modal to the modern variant editor. It resolves
+  entered option names/slugs against the existing active attribute taxonomy and
+  configured values, matching backend rules without creating new taxonomy or
+  issuing new entity queries. Up to three axes and 50 combinations are accepted;
+  empty/duplicate values, repeated axes and oversized matrices are rejected
+  before Cartesian expansion. Exact configured value spelling is retained.
+- Preview shows attribute combinations and sanitized uppercase SKUs bounded to
+  100 characters. SKUs are distinct within the product/batch with suffixes for
+  collisions; server-wide uniqueness remains validated at Save. Exact nonempty
+  attribute sets are compared independent of order/case/whitespace, including
+  archived variants. Existing combinations are excluded and new rows can be
+  unchecked individually. The existing 50-variant product limit is enforced.
+- Insertion rechecks current form values/attribute rules/capacity, appends through
+  useFieldArray, marks the form dirty and selects/focuses the first new SKU.
+  Generated rows have no server IDs or balance projections, start DRAFT with
+  initialStock=0 and do not assume prices/content/measurements. Empty media uses
+  existing main-item inheritance. Preview/Cancel do not dirty the form; Save is
+  the only persistence boundary. Prior variants and publication gates remain.
+- Verification: the exact requested matrix command passes 25 tests; six related
+  catalog suites pass 97 tests total, including those 25. The final-slot regression
+  confirms 49→50 disables further generation and focuses the new SKU. Production
+  build, whitespace and increment-patch checks pass. Full lint exits zero with
+  90 existing workspace warnings; scoped lint on all four code/test files has
+  zero errors/warnings. Existing Sass/Vite diagnostics remain.
+- Chrome checks passed at 1440x1000, 390x844 and 320x844, with screenshots
+  inspected: initial/error focus, Tab wrapping, Escape/focus return, clean Cancel,
+  preview/exclusions, dirty navigation guard and explicit Save payload. Exactly
+  one intercepted synthetic Save, zero uploads/page errors/unexpected requests;
+  no live records changed. Checks caught and corrected modal initial focus and
+  wrapping-textarea label lookup; tests also align with the existing writable
+  payload allowlist and empty measurement fields. No dependency/backend/schema/
+  environment change or deployment. See [evidence and diff](../output/admin-variant-matrix-20261116/README.md).
+
+### Accessible media gallery ordering — bounded Phase 3 increment — 2026-11-16
+
+- Added a shared ordered gallery for variant images and the legacy product
+  editor. Native desktop drag-and-drop and Move earlier/later buttons include
+  disabled boundaries, stable image identity, focus following the moved image,
+  position announcements and 44px touch targets. Set as primary is retained.
+- Moving across position zero updates the separately stored primary and
+  additional URLs together through React Hook Form with dirty tracking. Moves
+  preserve unique URL references and other variant content, do not mutate cached
+  source objects, and persist only on explicit Save. Existing upload/error and
+  publication validation paths remain intact. No per-image alt metadata exists
+  in the current model, so no new field or payload contract is invented.
+- Inherited variants remain read-only and follow unsaved main-item ordering
+  without copying URLs into own fields. Missing-primary custom sets remain
+  unresolved until an explicit move/add; stale/foreign/no-op drags are ignored,
+  and disabled fieldsets prevent drag mutations as well as button actions.
+- Verification: 78 tests across six catalog/media suites passed. Production
+  build and whitespace/patch checks passed. Full lint exits zero with 90 existing
+  workspace warnings and no errors; the shared gallery and image tests have no
+  new diagnostics. Two initial test queries were narrowed to the named gallery
+  status region because the dirty-state output also has an implicit status role.
+- Synthetic Chrome checks passed at 1440x1000, 390x844 and 320x844 with screenshots
+  inspected. Native variant/legacy drags, Enter/Space, focus, primary updates,
+  dirty navigation guards, inheritance and the explicit Save payload passed.
+  Exactly one intercepted synthetic Save, zero uploads/page errors/unexpected
+  requests; no live writes or deployment. Chrome's initial rendering timeout
+  was resolved by software rendering and dragging from the card header. No
+  dependency/backend/migration/environment changes. Other Phase 3 features
+  remain proposed. See [evidence and diff](../output/admin-media-order-20261116/README.md).
+
+### Product Duplicate as draft — bounded Phase 3 increment — 2026-11-16
+
+- Added Duplicate to catalog row actions. It opens `/admin/products/new` using
+  only the source ID in history, then loads the full protected source. Reads are
+  identity/role-scoped, cancellable and transient; malformed IDs are ignored and
+  source failures expose retry without a partial editable copy. No Inventory
+  duplication action or optional existing-editor copy button was added.
+- The allowlisted clone excludes product/variant IDs, versions, stock revisions,
+  balances, reservations, reviews and history. It appends “ (Copy)”, generates
+  bounded distinct COPY SKUs, starts active=false and all variants DRAFT with
+  initialStock=0, preserves editable metadata/prices/specifications/media refs,
+  and retains primary-variant image inheritance. Legacy sources map to the current
+  new-product form; missing multi-SKU measurements stay unresolved for review.
+- Copies are dirty immediately, survive query-based tabs and retain failed-save
+  drafts/SKUs. Navigation/beforeunload guards work, including same-path requests
+  for another source. Only explicit Save creates a new draft using the existing
+  API; source updates/publication and inventory commands are not issued.
+- Verification: 73 tests across six catalog suites passed, including 19 new
+  helper/editor cases. Production build and whitespace checks passed. Requested
+  full lint exits successfully with zero errors and 90 existing workspace
+  warnings; the new helper/test files have none. Initial checks caught async
+  classification option loss, corrected with controlled selects, and 320px SKU
+  overflow, corrected with wrapping. Existing Sass/Vite diagnostics remain.
+- Synthetic Chrome checks passed at 1440x1000, 390x844 and 320x844; screenshots
+  were inspected. The fixture intercepted exactly one create on Save with a
+  sanitized zero-stock payload and zero other writes/page errors/unexpected
+  requests. No live API mutation, backend/migration/configuration change or
+  deployment occurred. The increment patch passes a read-only reverse check.
+  Phase 3's other catalog features remain proposed. See
+  [evidence and diff](../output/admin-product-copy-20261116/README.md).
+
+### Orders quick-filter presets — bounded Phase 2 increment — 2026-11-16
+
+- Extended the existing quick-filter strip with six explicit presets: All orders,
+  Awaiting fulfillment (confirmed), Today's pickups, COD due, Paid and Cancelled.
+  Uses existing exact order/payment filters and pickup-today semantics, with
+  hints explaining the bounded confirmed/COD/exception scope. No order PAID
+  state or broader eligible-shipping/exception/collection aggregate is invented.
+- Presets replace order/payment/pickup together, reset page and row selection,
+  and preserve search/dates. All three fields must match for aria-pressed=true;
+  custom combinations have no selected preset. Detailed controls still compose
+  filters independently. The operations regression now verifies that applying
+  COD due clears a prior pickup flag, then manually combining them is custom.
+- Added wrapping Left/Right and Home/End focus navigation with native Enter/Space
+  activation, visible focus and a contained mobile scrolling strip. Presets are
+  disabled during a command. No extra entity query or backend mutation is added.
+- Verification: 135 tests across five suites passed, including 39 OrdersQueue
+  tests (23 new preset cases). Production build and diff checks passed. Requested
+  full npm lint exits successfully with zero errors and 90 workspace warnings;
+  none occur in the four changed implementation/test files. Existing Sass/Vite
+  diagnostics remain.
+- Isolated Chrome checks passed at 1440x1000, 390x844 and 320x844 with real URL
+  transitions/query parameters, selection reset, custom-state fallback, manual
+  keyboard activation, horizontal focus scrolling and 44px targets. Screenshots
+  were inspected; zero writes/page errors/unexpected fixture requests. The
+  increment-only patch passes a read-only reverse-application check. No backend,
+  dependency, migration or environment change; nothing deployed. See
+  [evidence and diff](../output/admin-order-presets-20261116/README.md).
+
+### Returns/Refunds filter chip and queue context — 2026-11-16
+
+- Added an active, humanized Return state chip to both queues, retaining the
+  existing URL `returnStatus` filter and status values. Enter/Space/click removal
+  clears the status and pagination, preserves other parameters and restores focus
+  to the dropdown with `preventScroll`. Shared Orders chip styling is reused.
+- Canonical return-detail links carry the originating queue pathname/query/hash
+  in link state. Back restores Returns or Refunds with the original filter/page.
+  The consumer accepts only the two canonical queue paths; direct details and
+  invalid context fall back to `/admin/returns`. Existing routes, authorization,
+  protected reads and mutation workflows are unchanged.
+- The new signed-out test caught the existing fresh-empty-array Zustand selector;
+  selecting the user object fixes its render loop and preserves the fail-closed
+  workflow gate. No unauthenticated queue/detail request is made in that test.
+- Verification: 100 tests across Returns/Refunds navigation, operations, order
+  preview and order selection passed, including 22 new focused cases. Production
+  build and diff checks passed. Scoped lint has zero errors and three existing
+  workbench ref/effect warnings. Existing Sass/Vite diagnostics remain.
+- Isolated synthetic Chrome checks passed at 1440x1000, 390x844 and 320x844,
+  including both originating queues, exact Back URLs, browser Back/Forward,
+  keyboard chip focus, default query scope and direct-detail fallback. Screenshots
+  were inspected; zero writes/page errors/unexpected fixture requests. An
+  interrupted overnight verification run was replaced by the complete fresh run.
+  No backend, dependency, schema or environment change; nothing deployed. See
+  [evidence](../output/admin-return-queue-20261116/README.md).
+
+### Orders selected-row CSV — bounded Phase 2 increment — 2026-11-15
+
+- Added loaded-page row selection with native keyboard checkboxes, mixed-state
+  select-all and a visible mobile select-all label. Export switches between page
+  and selected-row CSV, preserves queue order and uses distinct filenames. Clear
+  selection returns focus to Export; contextual counts make the scope explicit.
+- Selection clears on filters/search/dates/pickup, pagination, refresh, queue
+  replacement/loading and staff identity/role changes. The read-only preview
+  preserves selection. No cross-page IDs, browser persistence, extra API read,
+  mutation, dependency or permission expansion was introduced. Existing CSV
+  formula protection, customer/provider escaping, BOM and CRLF remain intact.
+- Verification: 90 tests across Orders selection, CSV, preview and operations
+  passed. TypeScript/Vite production build, scoped lint (zero warnings/errors)
+  and frontend diff checks passed. The initial build caught a Blob-mock type
+  annotation, corrected before the final successful run. Existing Sass/Vite
+  diagnostics remain.
+- Isolated Chrome checks passed at 1440x1000, 390x844 and 320x844: actual CSV
+  contents/filenames, mixed/keyboard selection, preview focus/selection, reset
+  boundaries, 44px targets and horizontal fit. Zero selection/export queue reads,
+  writes, page errors or unexpected fixture requests. Screenshots were inspected.
+  No backend tests, migration or environment update was needed; nothing deployed.
+  Cross-page selection and remaining Phase 2 work stay proposed. See
+  [evidence](../output/admin-selected-csv-20261115/README.md).
+
+### Admin experience Priority 3 — package preparation and logistics review — 2026-11-15
+
+- Assisted preparation offers saved-box outer dimensions through a minimal
+  ADMIN/FULFILLMENT-only read projection; full packaging GET/PUT remain Admin-only.
+  Packed gross mass starts blank, is never replaced by empty-box mass, and stays
+  intact on preset changes. Dimensions round up to the existing whole-cm parcel
+  command contract. Changed/removed presets preserve the draft and require an
+  explicit reapplication; manual dimensions and transient-error fallback remain.
+  Staff identity changes reset measurement drafts and scope/cancel preset reads.
+- Automatic orders show order-filtered saved plan review in the workbench, with
+  source, outer dimensions/weight, saved-estimate packaging revision, held reasons,
+  missing measurements, version, update time and honest provider outcome. Queue
+  review remains available. Existing version/reason retry is preserved, access
+  loss hides plan data, and unrelated returned plans are rejected defensively.
+- Package milestones use saved package status, timestamps, applied carrier events
+  and the existing provider read's explicit AWB. They do not infer intermediate
+  steps or treat pickup scheduling/ignored events as handover or delivery. Raw
+  history remains below the summary; exceptions/cancellation stay prominent.
+  Roles without provider controls see AWB as unconfirmed here. The timeline
+  introduces no new request, provider command or stock/financial mutation.
+- Verification: 107 frontend tests across five suites passed, including 16 new
+  logistics checks and the existing planning/provider/operations/preview suites.
+  Fifty backend tests across planning, packet/parcel planners and tracking passed
+  with disposable PostgreSQL/Redis; owned-container removal was confirmed.
+  TypeScript/Vite build, backend bootJar, scoped Spotless and diff checks passed.
+  Scoped lint has zero errors and five existing workbench/provider warnings;
+  existing Sass/compiler diagnostics remain.
+- Isolated Chrome checks passed at 1440x1000, 390x844 and 320x844 with synthetic
+  intercepted data, zero writes/page errors and inspected screenshots. No schema,
+  environment variable or provider configuration change is required. Deploy the
+  matching frontend/backend for the full read projection. Live staff/provider
+  acceptance and deployment were not performed. The first three slices are now
+  implemented; later roadmap work remains proposed. See
+  [Priority 3 evidence](../output/admin-logistics-20261115/README.md).
+
+### Admin experience Priority 2 — Quick jump and sidebar discovery — 2026-11-15
+
+- Added a visible Quick jump trigger and Ctrl+K/Cmd+K route/action palette,
+  sharing an application-owned registry with the sidebar. Active capabilities
+  filter destinations before rendering and are rechecked on selection. Actions
+  navigate to existing queues/forms; discovery issues no entity reads or writes.
+- Pinned cmdk 1.1.1 supplies an inline command list within the existing Bootstrap
+  Modal. Token/alias filtering, arrow navigation, Enter, Tab boundaries, Escape,
+  focus return, IME handling and competing-dialog suppression are covered. Route
+  and identity changes clear the palette. Existing order/finance search remains.
+- Collapsed sidebar links now have hoverable, Escape-dismissible hover/focus
+  labels and distinct product/taxonomy SVGs. Mobile navigation expands labels;
+  narrow palette layouts keep the list scrollable and footer visible.
+- Verification: 127 tests across seven suites passed, including 22 new palette/
+  sidebar tests with all seven role projections. TypeScript/Vite production build,
+  scoped Oxlint and frontend diff checks passed. The lazy AdminLayout JavaScript
+  chunk is 103.49 kB (34.00 kB gzip). Existing Sass notices remain.
+- Isolated Chrome checks passed at 1440x1000, 390x844 and 320x844, with ADMIN
+  and FINANCE fixtures, zero palette API reads, zero writes and zero page errors.
+  Screenshots were inspected, including the corrected narrow-screen footer.
+  No backend, API, migration or environment changes were needed. Live staff
+  acceptance and production deployment were not performed. Priority 3 is recorded
+  above. See [Priority 2 evidence](../output/admin-command-palette-20261115/README.md).
+
+### Admin experience Priority 1 — order preview and queue fidelity — 2026-11-15
+
+- Admin Orders View links now open a read-only React-Bootstrap Offcanvas while
+  retaining the mounted queue and its search/status/payment/date/pickup filters,
+  page, window/table scroll and originating-link focus. A `preview` query parameter
+  supplies drawer history; Escape/Close/Back restore the queue and Forward reopens
+  the drawer. Canonical detail hrefs remain available for direct/new-tab full
+  workbench access. Full-workbench Back links carry validated queue return context.
+- Preview reads reuse the protected order endpoint, with cancellation and staff
+  identity/role-scoped transient Query state. No new endpoint, dependency,
+  migration, provider command or financial/inventory mutation was added. Errors,
+  missing records, expired authentication and access loss hide protected preview
+  data. Modal Tab/Shift+Tab boundaries and responsive layouts were verified.
+- Active chips remove one search/state/date/pickup filter and reset pagination
+  while preserving the other filters. Keyboard focus moves to a remaining chip
+  or search field. Existing Reset and incomplete-date warnings remain available.
+- Verification: 105 tests across preview/navigation, existing operations, Admin
+  console, CSV, provider panel and invoice panel passed. TypeScript/Vite build
+  and diff checks passed. Scoped lint has zero errors and three existing
+  workbench ref/effect warnings; existing Sass notices remain. JSDOM gained a
+  media-query fixture for Offcanvas, and an existing decorative-image assertion
+  was corrected to inspect the actual image rather than an inaccessible image role.
+- Isolated headless Chrome checks with synthetic intercepted API data passed at
+  1440x1000 and 390x844: modal focus cycling, Escape/Close, window/table scroll,
+  Back/Forward, no queue reload during preview, responsive fit and chip removal.
+  The browser fixture made zero write requests and recorded zero page errors.
+  The browser check caught a real Tab-boundary issue, fixed before the passing
+  run; callback annotations were also corrected before the final successful build.
+  Screenshots were visually inspected. No live staff/provider acceptance or
+  production deployment was performed. Priorities 2 and 3 are recorded above. See
+  [Priority 1 evidence](../output/admin-order-preview-20261115/README.md).
+
+### Required admin email verification — 2026-11-14
+
+- Every Seller Desk role now requires password plus a six-digit code sent to its
+  registered email through existing SMTP/Brevo. The sender defaults to
+  `ADMIN_ORDER_EMAIL_FROM`, with optional `ADMIN_LOGIN_EMAIL_FROM`. No opt-out
+  flag or password-only fallback is provided when configuration/delivery fails.
+- V62 stores one hashed, five-minute challenge per account and bounded throttle
+  slots. Codes allow five wrong guesses, require the initiating browser session,
+  and are consumed atomically. Account activity, staff roles and authorization
+  version are rechecked. Successful customer login discards pending staff state.
+- Password acceptance returns a pending challenge with no authenticated identity;
+  code verification establishes the existing rotated/concurrency-controlled
+  session. Staff cannot use customer password login. Existing staff sessions
+  without verification are rejected. The UI supports paste/autofill, retry and
+  safe Admin deep-link restoration; CSRF is refreshed after both steps.
+- Final verification: 48 backend tests across eight suites, 35 frontend tests
+  across three files, scoped Spotless, `bootJar`, TypeScript/Vite production build,
+  scoped Oxlint and diff checks passed. Backend tests used disposable PostgreSQL
+  and Redis; container removal was confirmed. Initial sandbox cache access failed;
+  the first runnable backend pass caught one verification-error type mismatch,
+  corrected before the successful final run.
+- Deploy matching frontend/backend and V62 across all replicas together; previous
+  staff sessions must sign in again. Existing provider settings/credentials were
+  not edited, and neither deployment nor live Brevo inbox delivery was exercised.
+  Browser visual acceptance was not performed. Email depends on mailbox security;
+  stronger authenticator/passkey factors remain future work. See
+  [setup and contracts](ADMIN-LOGIN-VERIFICATION.md) and
+  [verification](../output/admin-login-verification-20261114/README.md).
+
+### Independent variant specifications — 2026-11-14
+
+- Added an optional Specifications section to each variant workspace, with editable
+  name/value rows and add/remove controls. Both fields are validated for added rows.
+  Specifications remain independent across variants, including duplication, and
+  are included in Admin draft preview.
+- V61 adds an ordered JSONB array per variant, defaulting existing rows to empty.
+  Admin/public variant content carries the list. Omitted/null lists preserve saved
+  rows for older clients; explicit empty lists clear that SKU only. The Admin
+  capability advertises `variantSpecificationsVersion: 1`, checked before writes.
+  Public draft/archived filtering, version conflicts and commercial snapshots remain
+  unchanged. See [variant contract](VARIANT-CONTENT.md).
+- Storefront tabs are Description, Specifications and Reviews. Multiple eligible
+  variants prompt for a selection; Choose variant focuses the visible options.
+  Selecting/changing/clearing the variant updates the open tab. A single variant
+  displays immediately, with a friendly empty state when no rows are saved.
+- Verification: 45 backend cases passed across variant content (11), catalog
+  administration (7) and publication (27), using Gradle-owned disposable
+  PostgreSQL/Redis containers that were removed afterward. Scoped Spotless and
+  `bootJar` passed. The shared-cache/sandbox Gradle attempts failed on cache access;
+  a fresh Gradle process with an isolated build resolved it.
+- Frontend: 80 focused cases across five files passed across the regression and
+  final Admin rerun (28). The initial new validation case exposed error text being
+  included in a field label; explicit label associations fixed it. Production build
+  passed after removing two unsupported test-query options. Scoped lint reported
+  no errors and the existing product-fetch effect warning; existing Sass notices
+  remain.
+- Restarted the local backend from the verified archive with the local `.env`
+  database settings. Flyway applied V61 to localhost:5433/ecommerce; read-only HTTP
+  verification confirms the monitor exposes an empty specifications array. Existing
+  product content/specification values were not fabricated or saved for visual QA.
+  The remote database settings in `java-ecommerce-app_latest.env` were not used.
+- Browser checks passed for the Admin Specifications section and add/remove focus,
+  the monitor's single-variant empty state, and Crusher's multi-variant prompt,
+  Choose variant focus and selected-variant heading while Specifications stays open.
+
+### Security implementation batch 17 - Local Vite CORS compatibility - 2026-11-11
+
+- Fixed the localhost:5173 login CORS failure by preserving the frontend Host through
+  Vite's development API proxy while forwarding Origin unchanged.
+- Three proxy HTTP regression cases passed and are included in frontend CI. Real
+  local requests reach CSRF/authentication; foreign origins remain rejected.
+- Fixed the proxy fixture's shared dependency cache after it caused stale React
+  module 504s and a blank development page. Its cache is now private and temporary;
+  all three checks passed beside the live server, followed by nine successful module
+  reads and a verified browser homepage load.
+- See [batch evidence](../output/security-hardening-dev-cors-20261111/README.md).
+
+### Security implementation batch 16 - API proxy headers and local verification - 2026-11-11
+
+- Restored local PostgreSQL/Redis availability and verified the running backend's
+  anonymous 401 response.
+- Reproduced and fixed duplicate upstream/Nginx security headers. API responses retain
+  DENY framing with CSP frame-ancestors none; document/asset framing remains self.
+- Both configs passed 14 realistic HTTP fixture cases and three negative controls;
+  seven additional HTTP checks passed against the actual local backend.
+- Browser homepage/catalog checks passed, including 14 loaded images. Full resource
+  CSP enforcement still awaits authenticated-browser/upload and Razorpay sandbox evidence.
+- Operator confirmed local Razorpay is disabled. Follow-up verification passed 14
+  isolated authentication/session/CSRF/cart API checks; disposable resources were
+  cleaned up. Browser guest-cart add/remove and anonymous checkout sign-in checks
+  passed, with the original empty cart restored and no observed CSP messages.
+  See [non-payment evidence](../output/security-hardening-nonpayment-20261111/README.md).
+  See [batch evidence](../output/security-hardening-batch16-20261111/README.md).
+
+### Security implementation batch 15 - Limited CSP enforcement - 2026-11-11
+
+- Enforced base-uri self, object-src none, and frame-ancestors self in both Nginx
+  configs, including the assets location. Script/image/network/frame source rules
+  remain report-only until actual catalog and Razorpay sandbox origins are observed.
+- Removed the unused runtime Tailwind CDN and inline configuration in batch 14 without
+  introducing build dependencies.
+- Frontend production build, both Nginx syntax checks, twelve HTTP header checks, and
+  two negative controls passed (lost asset CSP and premature resource enforcement).
+  Added the reusable frontend
+  check:browser-headers command for an Nginx-served test deployment.
+- Source/configuration and local fixture coverage only: real authentication, catalog
+  media, payment browser flows, and the Linux deployment image remain unverified.
+  See [batch evidence](../output/security-hardening-batch15-20261111/README.md).
 
 ### Security implementation batch 8 - Redis session startup correction - 2026-11-10
 

@@ -268,7 +268,7 @@ Support keyboard navigation, visible focus, semantic landmarks, screen-reader st
 
 - Admin route requires an authenticated staff session plus capability lookup. Use Spring Security authorization on **every** API endpoint; route guard is solely a client UX convenience.
 - Prefer Secure/HttpOnly/SameSite cookies for applicable browser session design, CSRF protection for cookie-authenticated mutations, session rotation/revocation and login throttling.
-- Enable MFA for staff where feasible; require stronger verification/approval for high-impact operations as business policy dictates.
+- Staff login requires password plus an email code through the configured SMTP/Brevo connection; see [Admin login verification](ADMIN-LOGIN-VERIFICATION.md). Stronger verification/approval for high-impact operations remains subject to business policy.
 - Staff role assignment cannot be requested from customer signup. Do not expose raw tokens in localStorage, URL, analytics, logs or browser components.
 - Audit product publication, settings/tax approvals, inventory corrections, shipment actions, return decisions, refunds, identity changes and security events; persist actor, operation, reason, resource, timestamp, safe request ID and before/after metadata where allowed.
 - Never log provider secrets, card details, payment credentials, full addresses or unnecessary PII. Preserve audit immutability and retention policy.

@@ -106,6 +106,27 @@ replace that set completely. Inheritance stays dynamic and is resolved by the
 backend for publication, public projections and media access; Admin retains
 empty own fields. Other variant content remains independently owned.
 
+Admin gallery ordering (2026-11-16) combines the separately stored primary URL
+and additional URLs into one ordered view, shared by the variant and legacy
+product editors. Position zero remains primary; explicit moves update both form
+fields with dirty tracking, preserve unique URL references and require Save.
+Inherited previews retain empty own fields and remain read-only. Native desktop
+dragging has the same behavior as keyboard/touch move buttons; stale or foreign
+drags cannot overwrite a changed gallery. The current model has no per-image alt
+metadata; no new media payload, upload command or dependency is introduced.
+
+Admin matrix generation (2026-11-16) resolves entered axes against active catalog
+attribute names/slugs and preserves exact configured value spelling required by
+the existing backend. At most three axes and 50 preview combinations are allowed;
+the complete product remains bounded to 50 variants. Exact nonempty attribute
+sets are compared independent of ordering/case/whitespace, including archived
+rows; collisions are excluded and individual new combinations can be unchecked.
+Generated SKUs are deterministic, sanitized and distinct within the product and
+batch; catalog-wide uniqueness stays server-authoritative at Save. Insertion
+revalidates the latest form and attribute rules, appends independent zero-stock
+DRAFT rows through useFieldArray and requires explicit Save. It does not clone
+content/prices/measurements or create taxonomy, stock movements or server records.
+
 ## 18. Account-scoped delivery preferences
 
 Extend the existing saved-address model with optional labels and an explicit
@@ -116,3 +137,15 @@ including a guest PIN entered before login. Only guest PINs persist in
 localStorage; customer address data is cleared on identity changes. Checkout
 uses the selection to prefill and preserves edited drafts. The header makes no
 delivery promise or geographic inference. See [delivery location](DELIVERY-LOCATION.md).
+
+## 19. Required staff email verification
+
+All staff roles authenticate with password plus a short-lived code through the
+existing SMTP/Brevo connection. PostgreSQL stores bounded hashed challenges and
+throttles; the browser session holds only a separate pending token until code
+consumption establishes the normal rotated authenticated session. Staff cannot
+use customer password login. Prior password-only staff sessions are rejected.
+Mail failure never disables the verification requirement. Short-lived email is
+replaceable and excluded from the commercial notification outbox; actual mailbox
+delivery and stronger phishing-resistant factors remain separate acceptance and
+enhancement work. See [Admin login verification](ADMIN-LOGIN-VERIFICATION.md).

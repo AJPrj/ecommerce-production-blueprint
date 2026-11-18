@@ -20,6 +20,24 @@ variant copies content/attributes/measurements into independent fields, clears
 its identity and SKU, resets stock to zero and starts in DRAFT. Existing SKU stock
 is adjusted only through the audited Inventory workflow.
 
+The bounded Admin matrix generator (2026-11-16) accepts up to three existing,
+active attribute axes and 50 combinations per preview. Enter names or slugs and
+comma/newline-separated values; configured allowed values are still enforced.
+Empty/duplicate values and repeated axes are rejected. The preview excludes
+exact existing nonempty attribute sets, including archived variants, and allows
+individual checkbox exclusions. All rows count toward the existing 50-variant
+product limit. Generated names and SKUs fit current contracts; SKU collisions
+within the product/batch receive bounded suffixes. Cross-product uniqueness is
+validated on Save by the backend.
+
+Appending creates independent DRAFT variants with zero opening stock, no server
+identity/balances and no assumed prices/content/measurements. Empty media follows
+the established main-item image fallback. The new rows are dirty form state,
+remain editable across tabs and do not persist until explicit Save. Preview and
+Cancel do not dirty the form. Current form attributes, SKU collisions, configured
+choices and remaining capacity are rechecked before insertion. See
+[matrix verification](../output/admin-variant-matrix-20261116/README.md).
+
 Variant statuses are DRAFT, PUBLISHED and ARCHIVED. PUBLISHED means eligible for
 sale only while the parent product is also published. Drafts require a name and
 unique SKU, but can omit content, prices and measurements. A PUBLISHED variant
@@ -55,6 +73,36 @@ change requires a backend-first rollout but adds no database migration beyond
 the existing V51 variant-content migration.
 
 ## Additive contracts and rollout
+
+### Independent variant specifications (owner approved, 2026-11-14)
+
+Every variant owns an ordered, optional list of `{key, value}` specifications,
+independent of every other variant and the shared product. Admin adds/removes
+rows under the variant's Specifications section. Both fields are required for
+an added row (name up to 100 characters, value up to 2,000); there is no fixed
+row-count limit. Duplicating a variant copies the list into independent fields.
+Specifications do not inherit from the primary SKU, including when images do.
+
+Flyway V61 adds `product_variants.specifications` as a non-null JSONB array,
+defaulting existing variants to an empty list. Admin/public variant content
+responses include `specifications`; modern writes accept it under
+`variants[].content.specifications`. Omission/null preserves the stored list for
+older clients, while an explicit `[]` clears only that variant's list. Product
+version/conflict checks and transactional writes remain in effect. Published
+public variant filtering also applies to specifications.
+
+The Admin capability response advertises `variantSpecificationsVersion: 1`.
+The new editor verifies support before saving specifications, including empty
+lists, so older backends cannot silently discard them. Deploy/restart the backend
+and apply V61 before using the updated editor.
+
+The storefront provides Description, Specifications and Reviews tabs. Multiple
+eligible variants require an explicit selection to show specifications; the
+prompt's Choose variant action scrolls to and focuses the visible variant picker.
+Selection changes the specifications without closing the tab; clearing the
+selection restores the prompt. Single variants display immediately, and an
+empty list has a friendly empty state. Values render as escaped plain text in
+ordered table rows. Admin draft preview uses the same table.
 
 Flyway V51 adds variant content/media/list-price/status columns and a product
 `variant_content_enabled` flag. Existing SKU IDs, price overrides, inventory,

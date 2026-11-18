@@ -24,7 +24,7 @@ Support:
 - Session management
 - Logout
 - Session revocation
-- Optional MFA for staff
+- Required password and email-code verification for staff
 - Login throttling
 
 Customer password recovery uses expiring, single-use hashed tokens, generic
@@ -33,6 +33,12 @@ trusted reset URLs and authorization-version session revocation. Its configured
 sender can reuse the existing Brevo SMTP setup. See
 [Customer password recovery](PASSWORD-RECOVERY.md) for the implemented contract
 and the explicitly non-durable recovery-email delivery limitation.
+
+Staff login requires a six-digit code delivered through the existing SMTP/Brevo
+connection before saving an authenticated session. Expiry, single use, attempt
+limits, account-state checks and the customer-login bypass restriction are
+described in [Admin login verification](ADMIN-LOGIN-VERIFICATION.md), including
+its mailbox-security limitation and coordinated deployment requirements.
 
 Password storage:
 

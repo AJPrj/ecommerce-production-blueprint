@@ -1,5 +1,58 @@
 # PART V — REST API Design
 
+## Purchased variant labels — 2026-11-18
+
+Customer order items and customer/staff tracking item responses add
+`variantName`, read from the existing immutable `variant_name_snapshot`.
+Checkout quote items also include the server-selected variant name. Customer
+history, confirmation, reserved checkout, tracking, shipment/cancellation lists
+and return controls, plus staff preview/workbench and package controls display
+this name with the existing product/SKU information. Catalog renames cannot
+change saved order labels. Older responses and blank historical snapshots keep
+their SKU identification; no current catalog name is substituted or backfilled.
+No migration, request payload, financial rule or authorization change is needed.
+
+## Customer order thumbnails — 2026-11-18
+
+Customer order item responses add nullable `image` and `productId` fields for
+account thumbnails and product links. Metadata is resolved in batches only after
+the existing customer ownership checks, using the purchased variant ID and the
+catalog's shared image inheritance rules. These are current catalog references;
+saved order names, SKUs, quantities, prices and tax snapshots remain authoritative.
+Missing catalog metadata leaves the existing item details and fallback icon
+available. No migration or request payload change is required.
+
+Account order cards initially show two item types. A keyboard-accessible button
+expands all remaining items within that order and collapses them again, with
+`aria-expanded` and `aria-controls`. Expansion performs no API mutation.
+
+## Implemented packaging reads and plan review — 2026-11-15
+
+- `GET /api/v1/admin/shipping/packaging/presets` is restricted to ADMIN and
+  FULFILLMENT. It returns `{revision, boxes}` with each box's `code`, outer
+  length/width/height in cm, nullable empty mass and maximum gross mass in grams.
+  It exposes no material policy, inner dimensions or unrelated settings. Full
+  packaging GET/PUT remain ADMIN-only. Reading/selecting a preset performs no
+  configuration write, preparation or provider booking.
+- `GET /api/v1/admin/shipping/jobs?page=0&orderNumber=...` adds an optional exact,
+  parameter-bound order filter under the existing shipping-read roles. The
+  unfiltered paginated contract remains available. Empty results do not confirm
+  creation or authorize a manual workaround. Invalid blank/oversized order
+  filters are rejected using the existing conflict response convention.
+- Forward and reverse job responses add nullable `estimate` metadata with
+  `settingsRevision`, `source`, `boxCode`, outer dimensions and `outerTareGrams`
+  from saved plan snapshots. Reverse settings revision is not supplied where
+  absent from its snapshot. Missing historical metadata remains null. The
+  existing `estimateReviewRequired`, job version, issues and provider-derived
+  state retain their meanings. No plan is recalculated during reads.
+
+Deploy matching frontend/backend to enable the full review. No migration or new
+environment setting is required; mutation payloads and authorization are
+unchanged. Saved-box dimensions round up to the existing whole-cm parcel command
+contract in the client, matching automatic planning; empty mass never substitutes
+for measured packed gross mass. See
+[verification](../output/admin-logistics-20261115/README.md).
+
 ## 1. Base conventions
 
 Implemented product-page delivery lookup:
@@ -242,6 +295,12 @@ GET  /api/v1/orders/{id}/invoice
 ```
 
 Customer endpoints must enforce ownership.
+
+The implemented customer order and tracking responses include each line item's
+optional `productId` and `image` URL. The ID targets `/product/{productId}`;
+the image resolves the effective current image for that exact SKU using the
+catalog's variant-image inheritance rules. Clients retain a neutral thumbnail
+fallback when older responses or catalog records have no image.
 
 ## 10. Returns
 

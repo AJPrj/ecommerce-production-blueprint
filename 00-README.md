@@ -75,6 +75,7 @@ The dedicated Admin/business console experience is defined in [PART XVIII — De
 | XVIII | [Dedicated Admin Console Blueprint](18-admin-console-blueprint.md) |
 | Homepage merchandising | [Selections, bestseller ranking and API contracts](HOMEPAGE-MERCHANDISING.md) |
 | Customer password recovery | [Reset flow, Brevo configuration and API contracts](PASSWORD-RECOVERY.md) |
+| Admin login verification | [Required email code, Brevo setup and rollout](ADMIN-LOGIN-VERIFICATION.md) |
 | Security assessment and implementation | [Evidence, prioritized findings, fixes and release gates (2026-11-10)](SECURITY-AUDIT-IMPLEMENTATION.md) |
 | Security rollout | [Named administrator bootstrap, V54 retirement and configuration prerequisites](ADMINISTRATOR-BOOTSTRAP.md) |
 | Customer invoices | [B2C invoice/credit-note behavior, configuration and release gates](INVOICING.md) |
