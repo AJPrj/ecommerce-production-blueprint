@@ -39,9 +39,36 @@ Issuance defaults to disabled and the tax scheme to `UNCONFIRMED`. Email default
 to disabled independently. Existing checkout/fulfillment remains compatible
 while issuance is disabled. These switches do not replace tax/business approval.
 
+## Automatic prepaid invoices (2026-11-19)
+
+Owner-approved change: when invoice issuance is enabled, a verified Razorpay
+capture for a confirmed/processing order now queues a durable invoice request in
+the payment transaction. After commit, the app immediately attempts issuance in
+a separate transaction. Webhooks, signed confirmation/provider reads and
+reconciliation share this capture path. Browser success alone, authorization,
+failed/mismatched/review payments and COD placement do not request an invoice.
+
+V63 gives these outbox requests a unique order key and a retry index. Issuance
+uses the existing locked, idempotent invoice command and all seller/GST, payment,
+quantity, cancellation and handover checks. PDF/validation failure cannot roll
+back the captured payment. Failed requests retry after 30 seconds; the scheduler
+checks every five seconds in bounded batches. Blocked setup must be corrected
+by staff. Requests survive restart; already-issued PDFs/numbers/email intents
+are reused. No historical order scan or backfill is performed.
+
+Confirmation and tracking show the invoice download. For a confirmed payment,
+the customer view checks every 1.5 seconds for up to ten checks while awaiting
+issuance, then retains manual refresh. Issuance/email configuration remains
+required; payment success does not bypass missing seller setup or tax approval.
+Email still uses the existing independent outbox worker. A later cancellation
+or accepted return keeps the original invoice and requires the existing reviewed
+credit-note workflow. Credit notes and refunds remain separate commands.
+
 ## Packing and dispatch
 
-Open the Admin order's **Customer invoice** panel. A sample preview is available
+Prepaid orders normally already have their invoice after capture. COD and
+blocked/recovery cases retain the Admin order's **Customer invoice** panel.
+A sample preview is available
 without allocating an invoice number, including when seller setup is incomplete;
 it is explicitly marked **SAMPLE NOT A TAX INVOICE**. Confirm packing is final,
 provide a reason, and issue the invoice before physical courier handover.
@@ -92,6 +119,19 @@ multiple invoices/parcels is outside this first release.
 
 ## Customer email and downloads
 
+Customer invoice metadata includes `issuanceState`: `ISSUED`, `PENDING`,
+`RETRY_REQUIRED`, `UNAVAILABLE` or `NOT_REQUESTED`. The customer screen claims
+preparation only for an actual pending request and polls only pending/retry
+requests after payment confirmation. Disabled issuance and captures without a
+request show a neutral unavailable message with manual refresh/support guidance.
+These safe states do not expose seller setup details or internal error messages.
+
+`INVOICE_EMAIL_ENABLED=true` alone does not enable document generation.
+`INVOICE_ENABLED=true`, confirmed `INVOICE_TAX_SCHEME=REGULAR`, actual saved seller
+identity/numbering and required tax approval remain separate prerequisites.
+Captures made while generation was disabled have no automatic request; after
+setup, staff can issue those orders through the existing Admin invoice command.
+
 Issue and email intent commit together when invoice email is enabled. The worker
 claims short database leases, sends SMTP outside the transaction, retries
 transient failures with bounded exponential backoff/jitter, and records terminal
@@ -111,6 +151,13 @@ nonowners receive 404. Responses are private/no-store. Staff read access follows
 the order support roles; issuing invoices requires Admin/Fulfillment, resending
 requires Admin/Fulfillment/Support, and credit-note issuance requires Admin.
 Mutation endpoints require the existing session/CSRF protection.
+
+The invoice section also explains its existing `emailStatus` in customer-facing
+language: waiting (`PENDING`), sending (`PROCESSING`), delayed (`FAILED`), sent
+(`PUBLISHED`), unable to send (`DEAD_LETTER`), or no email sent (`NOT_REQUESTED`).
+Null/unknown statuses make no delivery claim. These are the latest metadata read;
+they do not prove inbox delivery or change the existing issuance polling and
+download behavior.
 
 ## Cancellations, returns and credit notes
 

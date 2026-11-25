@@ -5,11 +5,17 @@ price-override authoring model for products saved through the new editor.
 
 ## Ownership and Admin workflow
 
-The product owns name, category, brand, optional common overview, GST
+The product owns name, category, brand, GST
 classification, SEO, reviews and overall publication. Each variant owns its SKU,
 option attributes, description, primary image, ordered additional images, selling
 price, list price, stock and shipping measurements. A product with one sellable
 item uses the same model with one variant; there is no separate parent SKU form.
+
+Owner-approved simplification (2026-11-25): Common overview is removed from the
+supported Admin form. Existing top-level description text remains in form defaults,
+save payloads and storage for compatibility; it is not copied into variant content
+or displayed on modern product pages. Legacy products/editors retain their shared
+description behavior. No schema or API contract changes are required.
 
 Admin navigation is Product details, Sellable item/Variants, SEO and Publication.
 The variant overview shows image, name, SKU, price, availability, status and
@@ -46,10 +52,43 @@ at least selling price, and complete positive unit measurements. Additional
 images are optional. At least one PUBLISHED variant is needed to publish the
 family. A new incomplete DRAFT does not block an already complete live SKU.
 
+### Primary variant and customer display order (owner approved, 2026-11-19)
+
+The variant overview has a primary-variant radio selection and Move earlier /
+Move later controls. The primary supplies the product's default presentation and
+the shared image source. Display order is independent: moving a variant does not
+change the primary, and selecting a primary does not move it. Both are dirty
+draft changes requiring Save. Selection follows SKU identity while editing,
+renaming and moving; duplicate product drafts preserve both settings.
+
+Only published variants appear publicly, in their saved relative order, across
+product details, quick-add selectors and shared catalog/homepage projections.
+Multi-variant products continue to require an explicit customer choice. When the
+primary is unavailable for publication, the first published variant in display
+order represents the family. Changing the primary changes dynamically inherited
+images; custom images remain owned. A new primary must supply its own images
+when published variants depend on it. Existing publication validation applies.
+
+Modern saves accept optional `primaryVariantSku` and `variantOrder` (a complete,
+unique ordered list of the submitted product's SKUs). SKU strings are resolved
+within that product after variant edits, so new variants and renamed SKUs work
+in the same transaction. Existing-product presentation commands require the
+product version. Foreign/duplicate/missing order members and invalid primaries
+are rejected atomically. Omitting either setting preserves its stored value.
+The compatibility envelope continues to address the previous primary during
+the save; the explicit selection controls the primary after all rows are saved.
+
+V65 adds nullable, nonnegative `product_variants.display_order` and backfills
+existing rows in the previous primary-first/name/ID order. Older writers retain
+saved positions, with unpositioned additions sorted last. The backend advertises
+`variantPresentationVersion: 1`; the editor checks it before writing either
+setting to avoid silent loss on older services. Deploy the backend and V65 before
+the updated frontend. Orders, reservations and variant inventory are unchanged.
+
 ### Main item image fallback (owner approved, 2026-11-08)
 
-The existing primary SKU is the main item and is labelled as the shared image
-source in Admin. For a new product the first variant is the main item. A variant
+The selected primary SKU is the main item and is labelled as the shared image
+source in Admin. For a new product the first variant is initially the main item. A variant
 with both an empty primary image and an empty gallery automatically uses the
 main item's entire image set. Its stored image fields remain empty; future edits
 to the main item images take effect immediately. Any custom images replace the
@@ -140,11 +179,27 @@ Public detail/options, search results and prices, homepage eligibility and colle
 only PUBLISHED variants. An archived primary SKU does not prevent another
 published SKU from representing the family. Multi-variant products still require
 an explicit customer choice. Selection changes gallery, description, both prices,
-discount, SKU and stock together. The product overview is shown before a variant
-is selected (and for legacy products). Once selected, only that variant's own
-description appears in the summary and description tab; the product overview
-is never appended. Admin variant preview follows the same rule. Image fallback
-does not inherit or append descriptions. Reviews remain shared.
+discount, SKU and stock together. Before selection, the primary published variant's
+description and entire ordered gallery (primary plus additional images) appear.
+If the primary is draft/archived or absent from the public projection, the first
+published variant in saved display order supplies that content. Galleries are not
+combined across variants. The short introduction and Description tab use the same
+description, without appending retained common text. Legacy products retain their
+shared description behavior.
+
+This initial presentation does not select a purchase variant. Multiple published
+variants still show Select a variant, a From price based on the lowest published
+variant price, and no MRP/discount or exact availability before selection. Choosing
+a variant reveals its exact commercial details and specifications. Clear selection
+restores initial content, the From price and the purchase-choice requirement; the
+mobile purchase bar follows the same price/image rules. Specifications continue
+to require a choice for multi-variant products. Image inheritance remains independent
+of descriptions, and reviews remain shared.
+
+Admin preview starts at Product landing page, matching the published primary or
+first-published fallback and From pricing. Individual draft/archived variants remain
+explicitly previewable. With no published variants, it labels the primary draft
+preview as not visible in the store; nothing is automatically published.
 
 Cart additions, checkout and wishlist saves reject draft/archived variants. Exact
 SKU wishlist and cart projections use the variant image and price. Homepage

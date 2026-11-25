@@ -11,7 +11,7 @@ Accepted COD and verified prepaid capture automatically queue one forward Shipro
 
 This version supersedes the earlier MPS interpretation. Multiple order items do not require an MPS contract when shipped in one physical parcel. Separate customer orders are never merged by postcode. The full saved delivery address and pickup origin identify the shipment.
 
-The implementation retains the existing assisted workflow for historical records. Checkout courier comparison, Standard/Express selection, multiple origins, separate physical parcels, exchanges, automatic courier purchasing and automatic NDR decisions are later scope.
+The implementation retains the existing assisted workflow for historical records. Customer-facing courier comparison, Standard/Express selection, multiple origins, separate physical parcels, exchanges, automatic courier purchasing and automatic NDR decisions are later scope.
 
 ## 2. Workflow
 
@@ -199,3 +199,12 @@ Verify COD/prepaid capture timing, duplicate triggers, rollback, missing product
 Local mock-provider and HTTP-wire tests are development evidence. They do not prove account serviceability, wallet/permission readiness, carrier acceptance, invoice/tax approval or real-account lifecycle acceptance.
 
 Deploy compatible backend migrations/readers and frontend before selecting the new mode. Configure runtime secrets on the backend hosting service, not in Docker build arguments or image-publishing secrets. Validate Admin packaging and all saleable product measurements. The owner controls any real-account shipment, production activation and rollback exercise.
+
+## Checkout rate extension - 25 November 2026
+
+The [checkout delivery-pricing contract](CHECKOUT-DELIVERY-PRICING.md) extends
+this workflow with read-only lowest-rate calculation before acceptance. It
+preserves manual Shiprocket booking and single-parcel planning. The customer
+sees only the accepted fee; Admin sees the saved quoted courier separately
+from the actual booked courier. This supersedes fixed-fee-only descriptions
+for all new checkouts. The Admin pricing-rule selector currently supports LOWEST only.

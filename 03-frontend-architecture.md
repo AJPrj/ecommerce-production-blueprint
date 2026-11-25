@@ -2,8 +2,13 @@
 
 ## Implemented storefront incremental browsing — 2026-11-17
 
-Category, All Products, collection and `/shop` listings show 12 products per
-request, appending through an explicit Load more products control. Existing cards
+Category, All Products, collection and `/shop` listings show 16 products per
+request. As of 2026-11-22, an IntersectionObserver appends the next batch when the
+end of the list comes within 300px below the viewport. The Load more products
+control remains available for keyboard use and browsers without that API.
+Automatic loading waits for URL-depth restoration, stops at the server-reported
+end, and pauses after an error until the customer explicitly retries. Observer
+cleanup ignores queued callbacks from prior filters or completed batches. Existing cards
 remain during subsequent requests and failures; retry requests the same batch.
 Filter/sort/category/search scope changes reset the visible depth. The page-size
 selector and templated promotional summary are removed; only existing collection
@@ -28,8 +33,9 @@ routes to the listing, which restores after the requested batches render.
 Category content expands to 1480px with a 240px sidebar. Grids use four columns
 at 1400px+, three where laptop/tablet space permits, two on mobile or constrained
 desktop widths, and one below 360px. Skeleton grids follow the same breakpoints.
-Keyboard activation transfers focus to the first appended product; status text
-announces progress. No backend/schema/dependency/configuration changes are needed.
+Keyboard activation transfers focus to the first appended product; automatic
+loading preserves focus. Status text announces progress. No backend/schema/
+dependency/configuration changes are needed.
 
 ## Implemented whole-product draft copy — 2026-11-16
 

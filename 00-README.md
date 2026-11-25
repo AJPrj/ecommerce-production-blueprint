@@ -79,6 +79,8 @@ The dedicated Admin/business console experience is defined in [PART XVIII — De
 | Security assessment and implementation | [Evidence, prioritized findings, fixes and release gates (2026-11-10)](SECURITY-AUDIT-IMPLEMENTATION.md) |
 | Security rollout | [Named administrator bootstrap, V54 retirement and configuration prerequisites](ADMINISTRATOR-BOOTSTRAP.md) |
 | Customer invoices | [B2C invoice/credit-note behavior, configuration and release gates](INVOICING.md) |
+| Customer order email | [Approved template, enablement and durable delivery](CUSTOMER-ORDER-EMAIL.md) |
+| Checkout delivery pricing | [Live rates, saved charges and courier visibility](CHECKOUT-DELIVERY-PRICING.md) |
 | Shipping integration | [Shiprocket HLD](Shiprocket-Integration-HLD.md) and [implementation progress](SHIPROCKET-IMPLEMENTATION.md) |
 
 ## Existing requirements incorporated

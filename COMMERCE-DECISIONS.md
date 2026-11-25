@@ -5,7 +5,10 @@ Recorded from the project owner's answers on 2026-10-10. The owner confirmed tha
 ## Approved project direction
 
 - V1 dispatch state: Kerala (`32`); catalog prices are GST-inclusive.
-- Payment methods: Razorpay for online payment and COD as a separate method.
+- Payment methods: Razorpay for online payment and optional COD as a separate
+  method. Owner update (2026-11-19): COD is disabled by default and enabled only
+  with backend `COD_ENABLED=true`. Disabling it prevents new COD orders and COD
+  delivery offers while preserving accepted orders and their operational flows.
 - The business Admin is the named approver for tax categories, HSN/SAC assignments, GST rates, and commerce-policy configuration.
 - The development database may use synthetic HSN/SAC identifiers and sample rates of 5%, 12%, and 18%. `V15__demo_only_tax_data.sql` and the `demo` profile remain isolated from the normal database migration path. These values must not be copied into production.
 
@@ -55,3 +58,19 @@ Recorded from the project owner's answers on 2026-10-10. The owner confirmed tha
 - [CGST Rules, Part A (CBIC PDF)](https://cbic-gst.gov.in/pdf/24092021-CGST-Rules-2017-Part-A-Rules.pdf) and [CBIC tax-invoice rules page](https://cbic-gst.gov.in/gst-invoice-rules.html): invoice and credit-note particulars; confirm later amendments with the tax approver before production.
 - [CBIC GST FAQ](https://cbic-gst.gov.in/faq.html): freight/transport/packing inclusion in invoice value and its composite-supply example.
 - [Consumer Protection (E-Commerce) Rules, 2020 and amendments (Department of Consumer Affairs)](https://consumeraffairs.nic.in/acts-and-rules/consumer-protection/consumer-protection): disclose return/refund/exchange terms and return-shipping costs; take-back/refund for specified defective, deficient, spurious, misdescribed, or late-delivery cases.
+
+## Delivery pricing update - 25 November 2026
+
+The owner requested live cheapest-eligible Shiprocket checkout pricing, with
+courier names visible only to Admin and the accepted delivery amount reused
+throughout each order's details, email and invoices. `SHIPROCKET` mode replaces
+the fixed fee for new checkouts under that effective policy. Prior fixed-mode
+rules and historical order snapshots remain compatible. Existing optional free
+shipping and seller GST allocation rules remain in force. Quoting does not book
+a courier; staff still book in Shiprocket. See [implementation contract](CHECKOUT-DELIVERY-PRICING.md).
+
+Owner refinement (25 November 2026): remove fixed charges completely for future
+checkouts, while preserving accepted-order totals. Keep a Shiprocket pricing-rule
+dropdown with LOWEST initially; the proposed middle/median courier rate is future
+work. Dropdown options are supplied by the backend registry of implemented rules.
+Retired stored policy keys cannot reactivate fixed pricing.

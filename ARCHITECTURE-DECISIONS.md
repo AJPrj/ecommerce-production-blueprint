@@ -12,6 +12,12 @@ Used for caching/rate limiting/short-lived coordination, never as the sole sourc
 ## 4. Transactional outbox
 Used for reliable delivery of side effects after database commits.
 
+Owner-approved customer placement email (2026-11-19) records an immutable
+`CUSTOMER_ORDER_PLACED` snapshot in checkout's transaction. A bounded executor
+attempts delivery after commit; a leased scheduled worker recovers/retries durable
+work. COD confirmation and pending online payment have distinct copy. See
+[customer order email](CUSTOMER-ORDER-EMAIL.md).
+
 ## 5. Server-authoritative commerce
 The server calculates price, discount, tax, shipping and inventory availability.
 
@@ -78,8 +84,16 @@ See [Customer password recovery](PASSWORD-RECOVERY.md) for contracts and setup.
 
 ## 16. Immutable customer tax documents
 
-The initial single-seller B2C flow issues one final packing invoice from saved
-unit commercial allocations, before courier handover. PostgreSQL atomically
+Owner update (2026-11-19): prepaid invoices are requested durably at verified
+payment capture and attempted immediately after payment commit, with bounded
+background retry batches. Invoice/PDF failure never reverses a captured payment.
+Existing invoice enablement, seller/tax approval and commercial checks remain;
+COD retains staff issuance. Customers can download from confirmation/tracking.
+Later adjustments require reviewed credit notes. See [Invoicing](INVOICING.md).
+
+The single-seller B2C flow issues prepaid invoices after verified payment capture
+and staff-issued COD invoices before handover, from saved unit commercial
+allocations. PostgreSQL atomically
 stores the annual sequence, immutable snapshot, bounded PDF bytes/hash and
 optional customer-email intent. This small-store storage choice avoids a
 database/object-store dual write; backups include document bytes. Downloads and
@@ -127,6 +141,21 @@ revalidates the latest form and attribute rules, appends independent zero-stock
 DRAFT rows through useFieldArray and requires explicit Save. It does not clone
 content/prices/measurements or create taxonomy, stock movements or server records.
 
+Owner-approved variant presentation (2026-11-19): the primary SKU selection and
+customer display order are independent, versioned catalog settings. V65 stores
+per-variant positions; the existing product primary reference remains the image
+inheritance/default-presentation source. Both save transactionally through the
+variant editor and preserve explicit customer choice before multi-variant
+purchase. See [Variant content](VARIANT-CONTENT.md).
+
+Catalog presentation refinement (owner approved, 2026-11-25): modern product pages
+initially show the published primary variant's description and full gallery, or
+the first published variant when the primary is unavailable. Common overview is
+removed from the supported Admin form while its saved text remains compatible.
+Initial From pricing, explicit multi-variant purchase choice and image inheritance
+remain; selection changes exact variant content and Clear selection restores the
+landing presentation. See [Variant content](VARIANT-CONTENT.md).
+
 ## 18. Account-scoped delivery preferences
 
 Extend the existing saved-address model with optional labels and an explicit
@@ -149,3 +178,17 @@ Mail failure never disables the verification requirement. Short-lived email is
 replaceable and excluded from the commercial notification outbox; actual mailbox
 delivery and stronger phishing-resistant factors remain separate acceptance and
 enhancement work. See [Admin login verification](ADMIN-LOGIN-VERIFICATION.md).
+
+## 20. Server-quoted delivery with private courier snapshots
+
+Owner update (2026-11-25): every new checkout uses Shiprocket quotes; fixed
+customer delivery fees and their settings have been removed. Reuse the whole-cart
+parcel planner and provider adapter, persist a five-minute bound quote, and
+validate it without network I/O under inventory locks. Copy the accepted fee and
+private courier metadata into the order; downstream commercial documents retain
+those saved amounts. Courier identity is staff-only, distinct from dashboard
+booking. Historical orders stay unchanged and retired policy keys are ignored.
+
+Retain the Admin pricing-rule dropdown for future extensions. Its options come
+from the backend's supported-rule registry, with LOWEST the only current rule.
+The proposed median-rate rule is future work. See [checkout delivery pricing](CHECKOUT-DELIVERY-PRICING.md).

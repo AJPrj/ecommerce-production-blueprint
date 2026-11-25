@@ -1,5 +1,10 @@
 # Product-page delivery availability
 
+Checkout update (25 November 2026): [live whole-cart delivery pricing](CHECKOUT-DELIVERY-PRICING.md)
+is now mandatory for new checkout quotes, independently of the product-page advisory checker. Customer
+charges use the accepted order snapshot; courier quote identities are staff-only.
+The earlier fixed-checkout-charge descriptions below are historical and superseded.
+
 The product PIN-code checker uses the existing backend Shiprocket adapter rather
 than displaying a fixed success message. The browser never receives a provider
 token, login credentials, pickup address or courier purchase rate.
@@ -51,11 +56,17 @@ and outer-carton planners apply quantity, clearance, protection allowance, box
 presets or material-based carton estimates. Missing configuration or unsupported
 parcel limits produce an unavailable lookup, without guessed weights.
 
-Two read-only calls to Shiprocket's Courier Serviceability API use the configured
+When `COD_ENABLED=true`, two read-only calls to Shiprocket's Courier Serviceability API use the configured
 pickup PIN and calculated parcel: one for prepaid (`cod=0`) and one for COD
 (`cod=1`). No provider order, shipment or AWB is created. Existing customer
 delivery-charge rules stay authoritative; provider courier costs are not exposed
 or substituted for the checkout charge.
+
+COD is disabled by default. With backend `COD_ENABLED=false` (or unset), only
+the prepaid lookup runs, `codAvailable` is false, and a COD-only courier cannot
+establish delivery availability. An empty prepaid result means unavailable;
+a failed prepaid lookup remains inconclusive (503). The checkout switch and
+public `business-policy.codEnabled` projection use the same backend policy.
 
 Each instance bounds traffic to four concurrent checks and 60 uncached checks
 per minute. A bounded 256-entry cache retains successful conclusions for up to

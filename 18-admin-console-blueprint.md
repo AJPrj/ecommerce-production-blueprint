@@ -44,7 +44,7 @@ This specification does **not** relax the existing immutable-order-snapshot, ide
 | Finance | Reports/reconciliation | `/admin/reports`, `/admin/reports/reconciliation` | Revenue and finance ledger comparison |
 | Customers | Customer lookup | `/admin/customers`, `/admin/customers/:id` | Authorized support lookup only |
 | Marketing | Promotions | `/admin/promotions`, `/admin/coupons` | Discount and eligibility configuration |
-| Configuration | Business settings | `/admin/settings` | Shipping, return, supplier and policy configuration |
+| Configuration | Business settings | `/admin/settings` | Shipping, return, seller and policy configuration |
 | Security | Staff and roles | `/admin/staff`, `/admin/roles` | Controlled identity administration |
 | Security | Audit history | `/admin/audit` | Read-only privileged change history |
 
@@ -83,6 +83,20 @@ Dashboard content should be **role-aware and actionable**. A finance user should
 ### 4.1 Products / catalog
 
 - Product list: paginated server search, category/brand/status filters, SKU search, stock and publication indicators; open editor in dedicated route.
+- The implemented product listing uses the existing admin colour tokens in a
+  compact catalog card: a matching-count heading badge, publication filter
+  buttons, search/category controls, sort, aligned price/stock columns and a
+  paginated result range. Publication filters retain the server's existing
+  All/Published/Draft/Archived/Unpublished semantics and URL state. Row actions
+  use a visible Edit link styled as an outlined button plus a horizontal-ellipsis
+  overflow menu for Quick edit, Duplicate, Archive (unless archived) and Delete.
+  The icon/menu display switch was removed following the owner's reference
+  update on 2026-11-21. Quick edit returns focus to the overflow trigger on close.
+  Menus render outside the table scroll container while inheriting the admin
+  theme, with keyboard navigation and Escape focus restoration. Existing edit,
+  duplicate, quick-edit and archive/delete confirmation workflows remain intact.
+  Mobile rows use cards; narrower desktop/tablet tables scroll within their
+  container. This design does not introduce bulk mutation or direct stock edits.
 - Categories, brands and attributes initially show a full-width list. **Add category**, **Add brand** or **Add attribute** opens the corresponding inline creation form; **Edit** opens the selected record's saved details. Cancel or a successful save closes the form, while a failed save preserves the visible draft. Attribute forms retain their allowed-value choices; only categories have parent selection and deletion.
 - Editor tabs: **General, Pricing, Tax, Inventory, Variants, Images, Shipping, SEO, Publication** (as defined in `02-ui-ux-design.md`).
 - Save draft, preview, publish, archive; server rejects incomplete/invalid tax classifications and illegal operations. Surface `409` concurrent-edit conflicts with reload/compare guidance.
@@ -101,12 +115,30 @@ review. See [Homepage merchandising](HOMEPAGE-MERCHANDISING.md).
 
 ### 4.2 Inventory
 
+- Inventory rows use the same outlined Edit and horizontal-ellipsis controls as
+  Products. The overflow menu contains per-SKU History, Adjust stock and, for
+  products with multiple variants, Adjust variants (count). Portal menus inherit
+  the admin theme outside table overflow; each SKU has a unique menu ID. Both
+  adjustment dialogs restore focus to that row's overflow trigger on close.
+  Stock projections, threshold editing and reasoned adjustment commands retain
+  their existing behavior.
+
 - Show on-hand, active reserved, available quantity, low-stock thresholds and history per variant.
 - Adjustments require reason, actor, safe quantity rules and idempotency where necessary; append inventory movement records. Never allow manual editing of derived available quantity.
 - Mismatch/reconciliation views present durable ledger differences for investigation; **never silently auto-repair** a discrepancy.
 - If an allocation or concurrent checkout changed stock, return the backend conflict and refresh affected variant data.
 
 ### 4.3 Orders and fulfillment
+
+- The queue defaults to page-scoped metrics, existing preset tabs and a compact
+  search/Filters/Reset bar. An accessible disclosure holds date, order/payment
+  state and pickup controls, preserving their URL-backed combinations when
+  collapsed. Pickup uses the latest saved Shiprocket schedule in IST. Active
+  chips remain visible. Existing detail and preview navigation remain supported.
+- CSV selections persist across pages and their asynchronous loading cycles
+  within the same filter scope; filter/identity changes and same-page refreshes
+  clear stale selections. Mobile tables scroll horizontally inside the queue,
+  retain nonwrapping actions and target 80px rows without discarding state fields.
 
 - Orders list: server-side paginated order number/search/status/date filters; use separate **order**, **payment**, **shipment** states in the UI.
 - The **Paid** quick filter and **Paid (all)** payment selection request
@@ -116,6 +148,13 @@ review. See [Homepage merchandising](HOMEPAGE-MERCHANDISING.md).
   refunded payments and completed deliveries.
 - **Shiprocket pickup today** combines with those filters and persists as `pickupToday=true` in the URL. The server selects active prepared shipments with a saved explicit pickup date equal to today in `Asia/Kolkata`, before pagination; cancelled/completed pickups and unknown dates are excluded. Shipping summaries and page CSV show the saved pickup date. Refresh re-evaluates today; Reset filters clears the selection.
 - Order detail: immutable line-price/GST/shipping/address snapshots, payment attempts, package allocations, tracking, return history, audit events and allowed actions.
+- Each package in the order workbench and quick preview shows **Track package**
+  when its existing shipment response supplies `trackingUrl`. It opens the same
+  public Shiprocket page as customer tracking in a new tab. The link is available
+  to staff with order-read access, including Support, and requires no shipping
+  mutation permission. Missing/null URLs leave the package information visible
+  without a link. The backend's existing active LIVE booking/AWB validation and
+  cancelled-shipment exclusions remain authoritative.
 - Preserve Stage 2 command workflow: prepare package with line quantities/dimensions; dispatch exactly once; show delayed/duplicate-carrier events as historical events, not invalid state transitions.
 - Shipment lifecycle: `PREPARED -> DISPATCHED -> IN_TRANSIT -> DELIVERED`; exceptions require verified recovery, and only prepared packages may be cancelled.
 - Cancelling a **prepared package** only frees its package allocation. It **does not** cancel the customer order or automatically refund/release its reservation.
@@ -140,10 +179,33 @@ review. See [Homepage merchandising](HOMEPAGE-MERCHANDISING.md).
 
 ### 4.6 Customers, promotions, settings, staff and audit
 
+- Customer lookup uses a compact directory with explicit Search/Enter and Reset;
+  contact search terms remain outside the page URL. Initials avatars, a missing-name
+  indicator, authorized email truncation/tooltips and account-state badges support
+  identification. View remains the sole record action. Existing capability checks,
+  audited lookup and explicit email reveal are preserved. The duplicate global
+  order-search form is omitted on customer routes; Quick jump remains available.
+
 - Customer views expose the **minimum necessary** fields for support; actions must be permission-filtered, paginated and logged. Respect customer privacy, retention and deletion decisions.
 - Customer-email policy approved on 2026-10-24: `ADMIN` sees full email addresses in customer lists and records; `SUPPORT` sees masked emails by default. Staff with `customers.email.reveal` (the existing Admin/Support role grant) can explicitly reveal one customer's email through a CSRF-protected, audited request. Phone masking remains unchanged. Every successful reveal records the actor and customer reference without recording the customer's email; failed audit persistence prevents disclosure.
 - Promotions/coupons have validity, eligibility, usage caps, stacking and preview validation; the backend re-evaluates at checkout.
 - Settings changes (shipping, return windows/exclusions, tax-related defaults) need clear effectivity, reason and audit; **never retroactively rewrite** checkout order policy or tax snapshots.
+- Owner cleanup (2026-11-25): the unused Supplier & effectivity section is removed.
+  New saves apply immediately, with a required change reason beside Save. Existing
+  supplier metadata remains in the compatible policy payload/storage; the backend
+  scheduling API and any existing scheduled-version list are retained.
+- Owner-approved Settings presentation (2026-11-25): Delivery & Returns, Business
+  Details, Packaging and Store Policies are separate URL-backed tabs. The legacy
+  `#policies-settings` link still opens policies. Tabs keep independent drafts;
+  switching a dirty tab warns and can retain the draft, while leaving Settings
+  warns before discarding. Saving blocks navigation until completion.
+  Delivery/business changes retain their original policy revision to reject stale
+  saves instead of overwriting unseen fields. Category names replace slug entry,
+  with unavailable saved exclusions preserved. Shipping queues live in Shipping
+  preparation; Settings links there. Packaging displays flaps allowance as a
+  percentage (20% = existing factor 1.2), keeps unit conversion and API values,
+  and expands optional calculation/box editors. Store policy saves require server
+  success, preserve failed drafts, and restore defaults only as an explicit draft.
 - Staff management assigns capabilities through controlled identity administration, never self-service registration. Sensitive grants and revoked sessions must propagate correctly.
 - Audit log is append-only to normal application users; filter by actor, action, resource and time, with safe redaction.
 
@@ -337,10 +399,15 @@ Support keyboard navigation, visible focus, semantic landmarks, screen-reader st
 
 The supported product editor now separates Product details, Sellable item/Variants,
 SEO and Publication. Variant workspaces group Details, Images, Pricing, Inventory
-and Shipping, with independent status/readiness and preview. Shared descriptions
-are optional; published variants require their own complete content and prices.
-The shared overview is shown before variant selection; selecting or previewing
-a variant displays only its own description, without appending shared text.
+and Shipping, with independent status/readiness and preview. Published variants
+require their own complete content and prices. As of 2026-11-25 the supported form
+removes Common overview while preserving existing text in storage/save payloads.
+Product pages initially show the published primary variant's description and full
+gallery, falling back to the first published variant in saved order. Selecting a
+variant switches to its own content without appending retained shared text.
+Before selection, multi-variant products show From pricing and require an explicit
+purchase choice; Clear selection restores this initial state. Admin preview has a
+Product landing page option and individual variant previews.
 Variants without images use the main SKU's entire image set automatically, with
 an explicit inherited-state indicator and thumbnails. The main SKU is labelled
 as the shared image source. Custom images replace the shared set; clearing them

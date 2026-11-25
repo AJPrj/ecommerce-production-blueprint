@@ -2,6 +2,8 @@
 
 The web console exposes automatic promotions at `/admin/promotions` and coupon rules at `/admin/coupons`. Both pages require the server's Admin-only `promotions.write` capability. Rule changes persist in PostgreSQL through migration `V27__promotion_rules_and_order_usage.sql`, require a reason and current version, and append privileged audit events. Concurrent edits return `409` while the editor preserves unsaved fields.
 
+The rule list labels each rule `Inactive`, `Scheduled`, `Active`, or `Expired` using its enabled flag and active period. Administrators can deactivate an enabled rule from the list after confirming a required change reason. This uses the existing version-checked, audited update contract; historical order discounts are not changed. Rule deletion is not supported so usage and audit history remain intact.
+
 Supported rules have an active period, INR fixed or percentage discount, minimum merchandise subtotal, optional maximum discount, total and per-customer usage caps, selected customers, product/category inclusions, and product/category exclusions. Empty inclusion lists mean all merchandise; selected product and category inclusions are combined with OR. Exclusions take precedence. Percentage values cannot exceed 100%; discount allocation never exceeds the eligible merchandise amount.
 
 The initial stacking policy is explicit and enforced: one offer per order. An eligible customer-selected coupon replaces automatic offers. Without a coupon, the engine selects the greatest eligible automatic discount, with stable rule-ID ordering for ties. Stackable rules are rejected. At most 200 rules may be active to bound checkout evaluation. Broader combinations require an approved policy and a different tested contract.

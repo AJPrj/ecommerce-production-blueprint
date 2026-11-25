@@ -1,6 +1,22 @@
 # Shiprocket implementation progress
 
-Updated: 7 November 2026. [HLD v1.4](Shiprocket-Integration-HLD.md) records the owner's clarification: **multiple items in one standard Shiprocket order, one parcel estimate and one AWB**, with automatic cardboard-based estimates when no box preset is usable. The earlier MPS interpretation is superseded.
+Checkout update (25 November 2026): [live whole-cart delivery pricing](CHECKOUT-DELIVERY-PRICING.md)
+is now mandatory for new checkout quotes, independently of the product-page advisory checker. Customer
+charges use the accepted order snapshot; courier quote identities are staff-only.
+The earlier fixed-checkout-charge descriptions below are historical and superseded.
+
+## Customer tracking links — 20 November 2026
+
+Customer shipment details now include a **Track package** link as soon as the
+assigned AWB is saved locally by the existing assisted workflow or dashboard
+synchronization. Each package links to its own public Shiprocket tracking page.
+The backend derives nullable `trackingUrl` from the active `LIVE` booking with
+a valid AWB; mock, missing and cancelled bookings/shipments have no link.
+No provider request is made during customer reads. Existing ownership checks,
+polling/webhooks, fulfillment stages and inventory behavior remain unchanged.
+See the [API contract](05-rest-api-design.md#customer-shipment-tracking-links--2026-11-20).
+
+Updated: 20 November 2026. [HLD v1.4](Shiprocket-Integration-HLD.md) records the owner's clarification: **multiple items in one standard Shiprocket order, one parcel estimate and one AWB**, with automatic cardboard-based estimates when no box preset is usable. The earlier MPS interpretation is superseded.
 
 ## Product-page delivery lookup — 7 November 2026
 

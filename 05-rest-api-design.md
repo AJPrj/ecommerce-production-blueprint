@@ -1,5 +1,26 @@
 # PART V — REST API Design
 
+## Customer shipment tracking links — 2026-11-20
+
+Shipment responses add nullable `trackingUrl`. The backend builds
+`https://shiprocket.co/tracking/{awb}` from the active booking's saved, validated
+AWB only for `LIVE` Shiprocket bookings and non-cancelled shipments. Missing
+bookings/AWBs, invalid AWBs, mock bookings and cancelled bookings/shipments return
+null. Runtime provider configuration does not reinterpret a saved booking.
+The existing owned-order tracking endpoint and authorization remain unchanged.
+
+The customer tracking page shows a separate **Track package** link for each
+shipment with a URL, opening Shiprocket in a new tab. Existing automatic/manual
+refresh makes newly discovered dashboard AWBs visible before the first courier
+scan. AWB assignment does not imply dispatch; the local timeline remains
+authoritative for the page's fulfillment stage. Older backends without the field
+retain the existing tracking-number/timeline display. No migration or new
+configuration is required.
+
+The admin order workbench and quick preview also render `trackingUrl` for each
+package, including for staff with read-only order access. They reuse the same
+shipment field and backend eligibility rules without additional API requests.
+
 ## Purchased variant labels — 2026-11-18
 
 Customer order items and customer/staff tracking item responses add
@@ -54,6 +75,14 @@ for measured packed gross mass. See
 [verification](../output/admin-logistics-20261115/README.md).
 
 ## 1. Base conventions
+
+The public `GET /api/v1/public/business-policy` response includes boolean
+`codEnabled`, sourced from backend `COD_ENABLED` (default false). Checkout shows
+COD only when true. New COD placement while disabled returns 422 before commerce
+writes; an accepted order's idempotent replay remains valid. Product shipping
+serviceability omits COD lookups and returns `codAvailable=false` when disabled.
+No database migration is required. See the backend README for setup and
+the retained zero-value online-order restriction.
 
 Implemented product-page delivery lookup:
 [`GET /api/v1/public/shipping/serviceability`](PUBLIC-DELIVERY-AVAILABILITY.md)
@@ -116,6 +145,22 @@ DELETE /api/v1/customers/me/addresses/{id}
 ```
 
 ## 4. Catalog
+
+Category deletion conflicts caused by promotion references retain HTTP 409 and
+the existing `detail`, and add `promotionReferences`: up to 25 matching rules,
+ordered by name and ID, with `id`, `name`, `kind` (`AUTOMATIC`/`COUPON`), `active`,
+`included` and `excluded`. Inactive and expired rules still block deletion.
+The category confirmation links each rule to its promotion or coupon editor and
+identifies the eligibility lists to update. Retry deletion after saving to check
+for remaining references. Product reassignment does not bypass this guard.
+
+Promotion editors use the ADMIN taxonomy projection, including inactive
+categories, and show explicit removal buttons for every saved category ID.
+Unlisted IDs remain visible and removable if the taxonomy request fails or its
+1,000-row limit omits a saved reference. Saved category selections expand the
+eligibility section. Changes retain the existing review, reason, version and
+audit requirements; no references are removed automatically and there is no
+schema migration.
 
 The implemented landing-page contract is `GET /api/v1/catalog/homepage`, returning
 server-selected `featured`, `bestsellers`, `special`,

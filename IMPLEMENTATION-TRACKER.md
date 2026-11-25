@@ -1,6 +1,563 @@
 # E-Commerce Implementation Tracker
 
-Last updated: 2026-11-18
+Last updated: 2026-11-25
+
+### GST preview product selection repair — 2026-11-25
+
+- The preview requested 100 Admin products, exceeding the catalog's 50-item
+  limit. The rejected request left an empty dropdown without an error message.
+  It now uses 50-item pages, name/SKU search, explicit selection, loading/empty
+  states and a visible retry action. Search and paging retain the selected
+  product explicitly, including when it is outside the current result page.
+- Preview uses the exact selected product ID, blocks missing selections and
+  locks inputs during calculation. Changing inputs clears the previous result.
+  Tax rates, calculation, approval, invoice and order behavior are unchanged.
+- Verification: four focused UI tests, production build, scoped lint and diff
+  checks passed. Live Chrome showed 134 products across three pages; searching
+  for an existing product and selecting it enabled Generate preview. No tax
+  approval or saved configuration was changed. No backend/API/schema changes.
+
+### Simplified Settings workspace — 2026-11-25
+
+- Applied the approved preview as four responsive tabs: Delivery & Returns,
+  Business Details, Packaging and Store Policies. Query tabs and the existing
+  policies hash link work; shipping work queues remain on Shipping preparation,
+  whose Packaging rules link now opens the correct tab directly.
+- Each editor retains its draft across tabs, with dirty indicators, scoped Save
+  and Discard, navigation warnings and busy guards. Separate delivery/business
+  forms preserve untouched policy values and the revision at draft creation so
+  concurrent changes fail with a conflict rather than overwriting newer settings.
+  Category names replace manual slug entry, preserving unavailable exclusions.
+- Packaging puts per-item allowances first, groups calculations and box editors
+  under expandable rows, and converts percentage allowance to the existing factor
+  (20% to 1.2). Measured weights, density unit conversion, validation and API shape
+  stay intact. Missing calculation inputs open automatically. Store policy titles
+  and configuration revisions are expandable; readiness issues remain available.
+- Store policy editing reads the protected Admin endpoint and requires server
+  success to report a save. Failed saves retain edits without a browser-only
+  fallback. Reset to default prepares a draft requiring explicit Save.
+- Verification: 23 distinct tests passed across SettingsPage, StorePoliciesSettingsPanel
+  and ShippingPlanning suites. Production build and scoped diff checks passed;
+  scoped lint has zero errors and two form-initialization effect warnings.
+  Live Chrome checks verified all four tabs, draft warning/preservation/discard,
+  and the 375px layout; the viewport was restored. No settings were saved during
+  browser verification. No API, schema, dependency or deployment changes.
+
+### Removed unused supplier and scheduling inputs — 2026-11-25
+
+- Removed Supplier & effectivity, supplier-name/reference inputs and the optional
+  effective-time input from Business settings. Saves explicitly use the existing
+  immediate-effect API behavior, with the required audit reason beside Save.
+  Page/success wording now explains that new orders use the changes immediately.
+- Existing supplier metadata remains in form defaults and save payloads. The
+  backend contract, scheduled-version visibility and existing order snapshots are
+  preserved; Packaging settings are unchanged. No migration or API change.
+- Verification: all six SettingsPage tests, TypeScript/Vite production build,
+  scoped lint and diff checks passed. The new save regression covers retained
+  supplier metadata, immediate effect and the required audit reason. The in-app
+  browser redirected to Admin sign-in, so signed-in visual verification was not
+  performed. No business-policy settings were saved during verification.
+
+### Shiprocket-only rules and pricing-control alignment - 2026-11-25
+
+- Owner refinement: fixed delivery charges are removed completely from checkout,
+  cart estimates, Admin/public policy contracts and storefront wording. Existing
+  saved order amounts remain unchanged; historical policy fee/mode keys are ignored.
+- Keep the Admin Delivery pricing dropdown. Its available options come from the
+  backend rule registry; LOWEST is the only implemented rule. Future strategies
+  can be added through that registry/selection switch without changing dropdown
+  rendering. The owner's suggested median-rate rule remains future work.
+- Place the explanatory text immediately below the selector, outside the returns
+  grid. Verified the aligned dropdown and sole current option in the signed-in
+  localhost Chrome settings page. No policy or integration setting was saved.
+- Verification: 52 frontend tests and 81 distinct backend tests passed across
+  focused runs; production build, scoped lint (one existing effect warning),
+  Java formatting and diff checks passed. A shared invoice-prefix fixture
+  collision was corrected; the final delivery/invoice/cart run passed 34 cases.
+- See [current delivery contract](CHECKOUT-DELIVERY-PRICING.md).
+
+
+### Shiprocket checkout delivery pricing - 2026-11-25
+
+- Initial implementation (superseded by the refinement above) added effective-policy `FIXED`/`SHIPROCKET` pricing. Live mode calculates the
+  least valid whole-cart courier rate using existing parcel planning and the
+  backend adapter, without creating a provider order or AWB. Existing policies
+  default to FIXED; Admin selects live pricing after deploying V66.
+- Five-minute PostgreSQL quotes bind commercial inputs, PIN, payment, packaging,
+  policy and account. Placement validates saved quotes without provider I/O under
+  stock locks; no-service and temporary failures block checkout distinctly.
+- New orders save courier quote metadata privately and use the existing saved
+  shipping total and item allocations for payment, email, invoices and refunds.
+  Customers see the amount only; Admin sees the checkout courier quote separately
+  from the actual booked shipment. Customer tracking omits carrier identity.
+- Verification: nine new database-backed delivery tests pass, including invoice
+  and email amount reuse. The related policy (8), checkout-order (5), invoice
+  (13) and Shiprocket adapter (11) tests passed. Frontend focused coverage totals
+  73 passing cases across the main and final changed-file runs; production build,
+  scoped lint (existing effect warnings only), Java formatting and diff checks
+  pass. Broader tracking tests expose an unchanged HEAD SQL typo (`INSERT INTO c`)
+  in ShippingTrackingInbox; it is recorded separately in the task verification.
+- See [contract, activation and verification](CHECKOUT-DELIVERY-PRICING.md).
+
+
+### Primary variant landing content and Admin cleanup — 2026-11-25
+
+- Modern product pages initially show the primary published variant's description
+  and full ordered gallery, falling back to the first published variant in saved
+  order if the primary is draft, archived or absent. Variant galleries are no longer
+  merged on initial load. The short introduction and Description tab stay aligned.
+- Multiple published variants retain From pricing and explicit purchase selection.
+  Selecting a variant switches its content/prices/stock; Clear selection restores
+  initial content and purchase guards. The mobile purchase bar follows the same
+  image and From-price behavior. Image inheritance and specifications selection
+  remain unchanged.
+- Removed Common overview from the supported Admin form and updated guidance.
+  Existing text is preserved in defaults, payloads and storage without overwriting
+  variant descriptions. Preview starts at Product landing page, follows published
+  primary/fallback rules and supports explicit individual variant previews; an
+  all-draft preview is clearly labelled as not visible in the store.
+- Verification: 101 tests passed across ProductDetail, VariantDraftPreview,
+  CatalogAdmin, VariantImages and CatalogPublication. One unrelated CatalogAdmin
+  taxonomy test fails because it expects Add attribute while the current UI uses
+  New attribute; the identical failure was reproduced with the committed baseline
+  test. TypeScript/Vite production build and diff checks passed. Scoped lint has
+  zero errors and the pre-existing ProductDetail effect warning. Live localhost
+  inspection confirmed the simplified Admin form and Product landing page preview.
+  No backend, schema, API,
+  dependency, deployment or saved application-data changes.
+
+### Promotion lifecycle controls — 2026-11-24
+
+- The Promotions and Coupons lists now distinguish inactive, scheduled, active and
+  expired rules based on the enabled flag and configured dates. An enabled rule
+  can be deactivated directly from the list with a required reason; the existing
+  version-checked audited update path is reused, and historical order discounts
+  remain unchanged. Deletion remains unavailable to preserve usage and audit
+  history.
+- No API or database changes. Frontend production build passed; no tests were run.
+
+### Sixteen-product storefront batches — 2026-11-22
+
+- Category, All Products, collection and `/shop` listings now request 16 products
+  initially and per automatic/manual append, giving four full rows at four
+  columns. Loading skeletons share the same batch-size constant. The query cache
+  key includes batch size so old 12-product pages cannot mix with new batches.
+- Updated pagination, retry, focus, automatic-loading and restoration test
+  expectations for 16-item batches, including a partial final batch. No backend,
+  schema, dependency or configuration change.
+- Verification: all 41 CategoryPage tests, TypeScript/Vite production build,
+  scoped lint and diff checks passed. Existing Sass notices remain.
+
+### Automatic storefront product loading — 2026-11-22
+
+- Category, All Products, collection and `/shop` listings now append the next
+  12 products automatically when the list end approaches within 300px below the
+  viewport. The existing button remains available for keyboard/browser fallback
+  and explicit retry. Loading preserves cards, scroll position and focus; errors
+  pause automatic loading and the server-reported end stops requests.
+- URL depth restoration completes before observation starts. Duplicate and queued
+  observer callbacks cannot advance completed batches or prior filter scopes.
+  Existing filters, pagination API, cache and Back restoration remain in use.
+  No backend, schema, dependency or configuration change.
+- Verification: all 41 CategoryPage tests passed, including seven new automatic
+  loading cases. TypeScript/Vite production build, scoped lint and diff checks
+  passed. Initial sandbox runs hit Windows Vite file-access restrictions; reruns
+  outside the sandbox passed. Existing Sass notices remain. Live localhost
+  browsing verified the count changing from 12 to 24 of 134 and `page=2` after
+  scrolling, without clicking Load more products.
+
+### Category deletion reference recovery — 2026-11-22
+
+- Promotion-reference conflicts now identify up to 25 blocking rules, including
+  inactive/expired rules, and their included/excluded category lists. The delete
+  dialog links directly to the correct promotion or coupon editor.
+- Promotion editors load the admin category taxonomy and show explicit removal
+  buttons for all saved category IDs, including inactive or unlisted categories.
+  Existing category selections open the eligibility section automatically.
+- Existing deletion guards, transactional locking, promotion review/auditing and
+  version checks remain authoritative. No migration or automatic data cleanup.
+  See [API contract](05-rest-api-design.md#4-catalog).
+- Verification: all 11 category-deletion integration tests passed with disposable
+  PostgreSQL/Redis services; scoped Spotless checks passed. All 10 promotion UI
+  tests and the new blocker-link test passed, as did the TypeScript/Vite build
+  and scoped lint (four existing effect warnings). The broader frontend run
+  passed 24 tests and failed 21 category drawer tests. Representative focus and
+  multiple-dialog failures reproduced against the unchanged committed category
+  component. Live browser inspection timed out; the application database was
+  inspected read-only and still retains the inactive category's `Move guard`
+  exclusion until an administrator reviews and saves its removal. Restart the
+  backend to load the new conflict metadata; the editor uses an existing API.
+
+### Product-focused brand and collection stories — 2026-11-21
+
+- About Us now leads with the owner's blue gravel stone products. Our Collections
+  (`/brands`) gives stone the leading full-width feature, followed by Ayurveda
+  and Crafted Living. Three standalone `/discover/...` pages introduce product
+  families and buying details, with links to existing server-filtered listings.
+- Reused eight owner-supplied photos without image edits; new pages use none of
+  the unfinished carousel artwork. Supporting collections have local SVG art.
+  Journal, directory, footer and homepage banner destinations follow the same
+  three-range direction. Existing carousel image files, catalog taxonomy, product
+  records, prices, stock, service policies and backend APIs are unchanged.
+- See [page contracts and content ownership](STOREFRONT-INFORMATION-PAGES.md).
+- Production build and all 37 focused tests passed. Browser checks passed for
+  six pages at 1440/768/390/360px (24 combinations), plus guide anchors below
+  the sticky header and navigation into server-filtered catalog results.
+  Scoped lint and diff checks passed; existing route/Sass warnings remain.
+  Evidence: ../output/product-stories-20261121/README.md.
+
+### Standalone footer information pages — 2026-11-21
+
+- Removed the shared information/policy sidebar from all twelve footer topics.
+  About Us now has a custom editorial story layout using local photography and
+  the existing coastal blue/champagne palette. Other topics have a centered
+  heading and readable single-column content; existing URLs/aliases remain.
+- Brand/discovery pages are maintained in frontend code. Admin's Policies &
+  Contact editor retains the seven service/legal topics and saved public text;
+  Contact retains its support form. Old brand CMS records remain stored but no
+  longer override code-owned pages. No API, schema or backend changes.
+- See [content ownership and verification](STOREFRONT-INFORMATION-PAGES.md).
+- Production build and 47 focused tests passed. Scoped lint passed with the
+  existing editor state/effect warning; diff checks passed. Browser checks of all
+  twelve topics at 1440/768/390/360px confirmed no page overflow or information
+  sidebar. Screenshots and verification: ../output/footer-pages-20261121/README.md.
+
+### Customer shipment reference alignment — 2026-11-21
+
+- Shipment details use aligned Courier and Tracking number (AWB) fields, with
+  labels above values and a 44px Copy button beside the tracking number. Fields
+  stack below 600px and long values wrap within their column. Existing tracking
+  links, copy behavior and unassigned placeholders remain.
+- Production build and all 20 existing OrderTracking tests passed. Scoped lint
+  and diff checks passed; existing React/Sass warnings remain. Browser previews
+  using the built CSS verified desktop and 390px mobile layouts without overflow.
+  No API, backend or shipment-state changes.
+
+### Admin order cancellation history clarity — 2026-11-21
+
+- Orders without cancellation records show a compact, neutral “No cancellations
+  recorded” note instead of a prominent cancellation/refund heading. Existing
+  records retain their status, history and authorized refund actions under
+  “Cancellation history”. Item summaries omit zero cancelled/cancellable counts.
+- Presentation only; no order-state, API or backend changes. Production build
+  and 46 existing focused cancellation, order-preview and shipping tests passed.
+  Scoped lint and diff checks passed with existing React/Sass warnings.
+
+### Admin category navigation and filters — 2026-11-21
+
+- Categories now has local search across name, slug and full path, parent and
+  status filters, live result counts, expandable hierarchy rows and direct
+  subcategory counts. Create/edit opens in a side drawer so the table keeps its
+  width; Delete is visually secondary and retains the existing confirmation.
+  The page uses one “+ New category” entry action; the drawer title and submit
+  action use “Create category” without repeating the plus icon.
+- Product usage counts are not displayed because the admin taxonomy projection
+  does not provide them; the public summary omits inactive categories. No API,
+  schema or backend changes. Tests/build were not run for this UI update.
+
+### Compact customer directory — 2026-11-21
+
+- Customers uses a compact directory card, explicit Search/Enter submission and
+  Reset, page-scoped result count, audit notice, reusable initials avatars and
+  account-status badges. Missing names show Name not provided / Profile incomplete;
+  names are never inferred from contact details. Rows target 78px and retain one
+  outlined View action. Long email values truncate with a title containing only
+  the currently authorized server projection or explicitly revealed value.
+- Retained existing customer API, capability boundaries, audited lookup and email
+  reveal lifecycle. Search terms stay outside the page URL. Customer routes omit
+  the duplicate global order-search form while retaining Quick jump. No new row
+  mutations, unsupported filters or backend/API/schema changes.
+- All 48 distinct tests across IdentityPages, CustomerNotes, AdminConsole and
+  AdminCommandPalette passed across focused runs. Build, scoped lint and diff
+  checks passed. Browser checks verified desktop and 390px mobile layout: 78px
+  rows, clipped long emails, and a 740px table inside its 346px scroll container
+  without page overflow. No customer records changed. Preview:
+  ../output/customers-directory-20261121/desktop.png.
+
+### Compact Orders filters — 2026-11-21
+
+- Orders now defaults to page-scoped summary cards, existing preset tabs, one
+  compact search/Filters/Reset bar and the queue table. Filters reveals dates,
+  independent order/payment states, pickup checkbox and saved-schedule guidance.
+  Collapsing the disclosure preserves filters and selection; active chips and
+  a filter count remain visible. Page metrics and preset semantics are unchanged.
+- Retained existing detail/preview navigation and safe CSV export. Selection now
+  survives the loading/response cycle when paging within the same filter scope;
+  filter, identity and same-page refresh resets remain. Table rows target 80px;
+  mobile retains a horizontally scrollable table with nonwrapping actions.
+- All 93 tests across OrdersQueue, orderQueueCsv and Operations passed. Build,
+  scoped lint and diff checks passed. Browser checks verified both disclosure
+  states and 390px containment (950px table inside its scroll container, 80px
+  rows). No backend/API/schema change or order mutation. The list API does not
+  include totals, so no Total column was fabricated. Visual evidence:
+  ../output/orders-compact-20261121/collapsed.png and expanded.png.
+
+### Inventory row Edit and overflow actions — 2026-11-21
+
+- Applied the owner's requested product-row design to Inventory: outlined Edit
+  plus a horizontal-ellipsis menu containing History, Adjust stock and optional
+  Adjust variants (count). Shared the themed portal menu and responsive styles
+  with Products; reduced the inventory action-column width to prevent stacked
+  buttons. Menu IDs include variant identity for repeated product rows.
+- Adjustment dialogs retain their existing validation, signed quantities, reasons,
+  retry keys and backend commands. Both restore focus to the visible row trigger.
+  Threshold editing and inventory projections are unchanged. No API, schema,
+  dependency or backend changes.
+- Verification: all 102 tests in six catalog/inventory suites passed, including
+  per-variant adjustment retries, batch adjustment, dialog focus restoration and
+  existing product actions. Production build, scoped diff checks and action
+  component lint passed; pre-existing CatalogAdmin lint warnings remain. Checked
+  desktop and 390px mobile menus and both dialogs on the local inventory page;
+  dialogs were cancelled without saving stock changes. Preview:
+  ../output/inventory-actions-20261121/preview.png.
+
+### Product row Edit and overflow actions — 2026-11-21
+
+- Replaced icon-only row actions and the action-display switch with the owner's
+  second reference: outlined Edit and horizontal-ellipsis buttons. Edit opens
+  the existing full editor; Quick edit, Duplicate, Archive and Delete use the
+  portal menu. Archived products omit Archive. Quick edit restores focus to the
+  visible overflow trigger after cancellation or save.
+- Kept existing authorization, confirmations and inventory controls. Scoped Sass
+  uses admin theme tokens and 44px action heights on mobile. No API, migration,
+  dependency or backend changes.
+- Verification: 95 distinct existing catalog tests passed across focused runs;
+  the final 14-case archive rerun verifies Archive is absent inside the opened
+  archived-product menu. Production build and scoped diff checks passed; scoped
+  lint retains existing CatalogAdmin warnings. Synthetic desktop/mobile browser
+  checks verified the layout, menu placement, Quick edit, Escape dismissal and
+  focus restoration. Preview: ../output/product-actions-20261121/preview.png.
+
+### Admin product listing design refresh — 2026-11-20
+
+- Adapted the supplied layout reference into the existing React/Bootstrap admin
+  theme. Added a matching-count badge, compact toolbar, publication filter
+  buttons, aligned numeric columns, consistent rows and a result-range footer.
+  Existing server filtering, URL pagination, price projection and stock values
+  remain authoritative; no API, migration, dependency or backend change.
+- Row actions switch between icons and a compact menu, retaining quick edit,
+  editor navigation, duplication and guarded archive/delete behavior. Menus
+  render through a portal outside the table's scroll container, keep admin theme
+  inheritance and support keyboard navigation/Escape. Inventory retains its
+  existing controls. Product-list-specific Sass uses the current colour tokens.
+- Verification: **95 distinct existing catalog tests passed across the initial
+  run and focused archive rerun**. The initial run passed 94/95; one selector
+  confused the new Archived filter with an Archive action. Its selector now
+  checks the action word and the 14-case archive suite passes. Production build,
+  scoped lint and diff checks passed; existing lint/Sass warnings remain.
+- Synthetic browser checks passed filtering, menu placement, keyboard dismissal,
+  archive confirmation/cancellation and opening quick edit. Desktop, tablet and
+  mobile previews used no real customer/product data and made zero write requests.
+  At 320px, the existing topbar avatar still creates a 3px page overflow; listing
+  controls fit and publication tabs scroll internally. No live data or deployment
+  changed. Evidence: [preview notes](../output/admin-product-list-20261120/README.md).
+
+### Confirmation-page email details — 2026-11-20
+
+- Added an email information panel to customer order confirmation with the
+  saved checkout email, separate order/invoice email timing, spam/junk reminder
+  and the existing invoice download location. Pending/review payments use order
+  acknowledgement wording; failed/expired/cancelled orders omit the panel.
+  Placement alone makes no claim that the confirmation email was delivered.
+- The shared customer invoice section explains its existing email metadata as
+  waiting, sending, delayed, sent, unable to send or no email sent. Issuance,
+  download, email transport and existing polling remain unchanged. No backend,
+  API, migration or configuration change is required.
+- Verification: **53 existing tests** across checkout, customer invoices and
+  tracking passed; TypeScript/Vite production build and scoped diff checks
+  passed. Scoped lint exited 0 with two existing state-in-effect warnings;
+  existing Sass warnings remain. No live email was sent and no deployment
+  was performed.
+
+### Admin order tracking links — 2026-11-20
+
+- Added **Track package** links to each eligible shipment in the full admin
+  order workbench and order quick preview, including for staff with read-only
+  order access. Both reuse the existing nullable `trackingUrl` and open the
+  same Shiprocket page as customer tracking in a new tab. Missing/null URLs
+  keep the package information visible without a link. No backend, migration,
+  configuration or provider operation changed.
+- Verification: **84 existing tests** across order quick preview, provider-panel
+  integration and operations suites passed. Frontend production build and scoped
+  diff checks passed. Scoped lint exited 0 with three existing ref/effect warnings
+  in FulfillmentDashboard. Existing Sass deprecation warnings remain. No deployment
+  was performed. See the admin follow-up in the
+  [verification notes](../output/customer-tracking-20261120/README.md).
+
+### Customer Shiprocket tracking links — 2026-11-20
+
+- Shipment responses add nullable `trackingUrl`, derived from the active saved
+  `LIVE` booking's validated AWB. Missing/invalid AWBs, mock bookings and
+  cancelled bookings/shipments have no link. Reads use the existing batched
+  shipment projection and customer ownership checks, without provider calls.
+- Customer shipment details show a separate **Track package** link per package,
+  opening Shiprocket in a new tab. Existing refresh exposes newly saved
+  dashboard AWBs before the first scan without implying dispatch. Older
+  responses retain tracking numbers and timeline behavior. No migration,
+  configuration or provider-workflow change is required.
+- Verification: **17 backend integration tests** passed against disposable
+  PostgreSQL/Redis, with test-service cleanup; **20 frontend tracking tests**
+  and production build passed. Scoped Java formatting and Git diff checks
+  passed. Scoped frontend lint exited successfully with the pre-existing
+  state-in-effect warning. Initial backend attempts hit cached-dependency
+  permissions; a fresh Gradle process completed successfully. No deployment
+  or live-provider shipment was performed. Evidence and commands:
+  [verification notes](../output/customer-tracking-20261120/README.md).
+
+### Independent primary variant and storefront order — 2026-11-19
+
+- Added a primary-variant radio selection and keyboard/touch Move earlier /
+  Move later controls in the Admin variant overview. Both remain unsaved form
+  state until Save, with dirty navigation guards, announcements and focus
+  preservation. Moving keeps the primary and selected workspace attached to
+  their variant. Duplicate product drafts preserve primary and order separately.
+- Added optional `primaryVariantSku` and complete `variantOrder` SKU-list write
+  fields. The server resolves only owned/submitted variants, validates order
+  membership/uniqueness and requires a product version for existing-product
+  presentation commands. Stale versions are checked before primary-dependent
+  validation. Invalid settings/publication roll back all changes together.
+- V65 backfills previous primary/name/ID order and adds nullable nonnegative
+  positions. Omitted fields retain saved settings. Shared catalog projections
+  and detail responses respect positions; only published variants appear
+  publicly, and customer choice remains required. Primary selection governs
+  default presentation and dynamic image inheritance independently of position.
+  The editor checks `variantPresentationVersion: 1` before writing new fields.
+- Verification: **76 backend tests across seven suites passed** on disposable
+  PostgreSQL 16.15/Redis services, removed by the runner. Migration preservation
+  explicitly excludes the new presentation column while asserting its backfill;
+  commercial/media snapshots remain checked. Scoped Spotless and bootJar passed.
+  **207 distinct frontend cases across nine files passed** across focused and
+  regression runs. Frontend production build, scoped lint and diff checks passed.
+  Initial failures exposed keyboard focus at an endpoint, stale validation order
+  and the migration test's whole-row comparison; these were corrected and rerun.
+- Browser fixture checks passed primary/order independence, keyboard focus,
+  unsaved navigation protection, explicit save and reload, at 1440x1000,
+  390x844, 375x844, 320x844 and 844x390 with reduced motion. New controls fit all
+  tested widths; the existing global topbar avatar extends 3px at 320px.
+  Evidence: `output/variant-presentation-20261119/`. No application data,
+  deployment or provider settings changed. Restart/deploy the backend with V65
+  before using the updated frontend. See [variant content](VARIANT-CONTENT.md).
+
+### Customer order confirmation email — 2026-11-19
+
+- Implemented the owner-approved EyeOnBay HTML email with plain-text alternative,
+  item/variant rows, saved commercial/address snapshots, IST placement date,
+  optional discount, shipping/Free, GST-inclusive/exclusive labels, authenticated
+  order link and configured support/Reply-To. COD confirms at placement; online
+  placement acknowledges pending payment. No delivery estimate or shipping-email
+  promise is invented. Customer values are escaped; URLs are server configured.
+- V64 gives `CUSTOMER_ORDER_PLACED` event-specific uniqueness and ready indexes.
+  Checkout records intent transactionally. A bounded executor attempts delivery
+  immediately after commit; a leased worker retries durable work after outages,
+  queue rejection or restart. Rollback/replay, bounded attempts, safe failure
+  codes, dead letters and stable SMTP Message-ID preserve existing outbox behavior.
+- Added independent customer-mail settings, inheriting the existing verified
+  sender, and documented [setup and delivery guarantees](CUSTOMER-ORDER-EMAIL.md).
+  The local launcher environment enables the feature with localhost:5173 order
+  links, matching its password-reset page; existing SMTP settings were retained.
+  Rebuild/restart is required to apply V64 and use the new configuration. Hosted
+  deployments require their actual storefront URL and feature flag separately.
+- Verification passed **74 tests across ten suites**, zero failures/errors/skips:
+  customer email integration (9), template/configuration/MIME (9), existing admin
+  notification integration/configuration/template/MIME (26), checkout integration
+  (25) and checkout unit/parameterized cases (5). An initial run found only a new
+  test's lowercase AM expectation; it was corrected and the complete run passed.
+  Scoped Spotless, compilation and bootJar passed using disposable Docker
+  PostgreSQL/Redis services, removed by the test runner. No live email was sent.
+- Rendered the actual Java template into a synthetic preview and visually checked
+  320px, 390px and 900px layouts with no horizontal overflow. Artifacts are in
+  `output/customer-order-email-20261119/`. Actual provider/inbox delivery remains
+  unverified; production deployment and provider configuration were not changed.
+
+### Diagnose unavailable customer invoices — 2026-11-19
+
+- Read-only local diagnosis confirmed both reported prepaid orders are captured,
+  V63 is applied, and neither has an invoice request/document. The startup file
+  enables invoice email but omits invoice issuance and confirmed tax scheme;
+  there is no effective saved seller policy. No application data, enablement,
+  seller identity, tax approval or invoice was fabricated or changed.
+- Customer metadata now exposes safe `issuanceState`. Preparation wording is
+  reserved for a real pending request; disabled/missing requests use neutral
+  availability/support guidance. Polling requires an actual pending/retry request.
+  Existing document status/download and staff contracts remain compatible.
+- Verification: 17 backend cases including PostgreSQL invoice/API integration
+  and worker tests, nine customer invoice UI tests, both builds and whitespace
+  checks passed. Scoped UI lint has no errors and one existing effect warning.
+  The separate PostgreSQL 13.8 test instance was stopped afterward. Real seller
+  registration, numbering and tax-policy setup remain required before enabling
+  issuance. Existing captured orders can then use the Admin issue action.
+
+### Product delivery wording follows COD policy — 2026-11-19
+
+- The PIN checker heading and result messages mention COD only when public
+  `codEnabled` is explicitly true. Disabled, missing and loading/failed policy
+  states show “Check Delivery Availability” and omit COD result wording.
+- Verification: 51 delivery-checker/product-detail tests passed, including
+  disabled/missing/null policy cases and enabled COD wording. Scoped UI lint
+  passed without warnings. This is a frontend-only follow-up to optional COD.
+
+### Automatic prepaid invoices after verified capture — 2026-11-19
+
+- Verified capture now publishes a transaction-scoped event for confirmed or
+  processing prepaid orders. With invoice issuance enabled, a unique durable
+  outbox request commits alongside payment. Immediate after-commit processing
+  issues the existing immutable invoice in a separate transaction; configuration
+  or PDF failure preserves payment and retries from the durable request.
+  Webhook, confirmation and reconciliation capture paths share this behavior.
+- V63 adds request uniqueness/readiness indexes. The retry worker processes at
+  most 20 candidates every five seconds; failed requests wait 30 seconds. Existing
+  seller/GST approval, address, payment, quantities, cancellation, handover,
+  numbering, archival and optional email checks remain. No historical scan is
+  introduced. COD retains staff issuance; later adjustments require reviewed
+  credit notes independently of refunds.
+- Confirmation now includes the customer invoice panel, previously present only
+  in tracking. Paid-order panels check every 1.5 seconds for up to ten checks,
+  avoid overlapping metadata reads, stop after issuance/unmount, and retain
+  manual retry/download with existing ownership checks.
+- Verification: 37 backend cases in five suites passed, including 13 PostgreSQL
+  invoice integration cases proving rollback, immediate issuance after commit,
+  duplicate stability, archived downloads/customer API and retry recovery.
+  The isolated PostgreSQL 13.8 instance on loopback port 55449 was stopped after
+  testing; no application database or provider was used. PostgreSQL 16 and live
+  provider/browser acceptance remain unverified. An initial test compile failure
+  from a missing static import was corrected before the passing run.
+- Frontend: 45 distinct tests across invoice/checkout/tracking suites passed
+  (44-case initial run plus the new polling case in the five-case invoice rerun).
+  Backend archive and frontend production builds passed. Scoped UI lint has zero
+  errors and existing effect warnings; existing Sass notices remain. Reports:
+  `../tmp/invoice-capture-build/test-results/test/`. Deploy matching frontend and
+  backend with V63; existing invoice enablement/setup remains required. No
+  application restart/deployment, real invoice issuance or email send was done.
+
+### Optional Cash on Delivery — 2026-11-19
+
+- Backend `COD_ENABLED` maps to `commerce.payment.cod.enabled`, default false.
+  New COD placement returns 422 before stock/pricing/order writes when disabled.
+  Accepted COD checkout retries still replay their original order; historical
+  fulfillment, collection, cancellation and refund workflows remain supported.
+- Public business policy exposes `codEnabled`. Checkout offers COD only when
+  explicitly true and otherwise selects Razorpay, including missing/loading/failed
+  policy reads. No separate frontend environment variable or migration is needed.
+  Zero-value online orders retain their existing restriction, with instructions
+  to remove the promotion when COD is disabled. Product delivery availability
+  skips COD lookups while disabled and cannot advertise a COD-only route.
+- `java-ecommerce-app_latest.env` explicitly sets `COD_ENABLED=false`. Rebuild and
+  restart the matching backend, then load the updated frontend to apply it. No
+  application restart, deployment, live provider or application-data change was
+  performed. Disposable Gradle/QA environments explicitly enable COD so existing
+  integration fixtures continue to cover both payment workflows.
+- Verification: 35 backend unit tests in four suites and 42 frontend tests in
+  four suites passed. Backend `bootJar`, frontend TypeScript/Vite production
+  build, scoped Java formatting and both repository whitespace checks passed.
+  Scoped UI lint has zero errors and the existing checkout effect dependency
+  warning; existing Sass build notices remain. Backend reports are in
+  `../tmp/cod-backend-build/test-results/test/`.
+- The selected CheckoutIntegrationTest/BusinessPolicyIntegrationTest database
+  run could not start because the Docker daemon is unavailable; its cleanup
+  task also failed to connect, and no disposable containers were created. An
+  initial workspace Gradle cache access failure was avoided using the existing
+  user cache. Unit tests then passed independently in isolated QA build mode.
+  Browser visual acceptance and database integration acceptance remain unverified.
 
 ### Purchased variant labels across order views — 2026-11-18
 
