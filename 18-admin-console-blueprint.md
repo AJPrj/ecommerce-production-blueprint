@@ -170,8 +170,21 @@ review. See [Homepage merchandising](HOMEPAGE-MERCHANDISING.md).
 
 ### 4.5 Payments, finance and GST
 
+- Pending GST approvals are grouped by category and filtered by All, Tax categories,
+  GST rates and Business settings. Each review identifies its owner section,
+  change reason, author/time, current target and before/after values. Settings
+  comparisons use the last approved effective revision and retain intervening save
+  reasons; tax comparisons retain changes since the recorded approval snapshot.
+  Creation requests collect reasons, and missing legacy history is labelled rather
+  than reconstructed from system audit labels. Classification approval must precede
+  dependent rate approval. Open reviews keep their snapshot and block confirmation
+  when a newer revision arrives; approval reasons remain separate from change reasons.
+
+
 - Payment view: provider, safe references, amount/currency, attempts, verified capture status, webhook processing, reconciliation discrepancies and refund ledger. Do not show raw card data, full webhook payloads or secrets.
 - GST setup: category + HSN/SAC, applicable effective-dated rates, seller state, inclusive-price policy, approval state and a representative quote preview for finance review.
+- GST presentation: Categories & Rates shows category names, HSN/SAC and current rates, with rate history in disclosures and creation forms in dialogs. Pending Approvals shows only unapproved configuration and retains audit reasons and exact policy revision approval. Test GST Calculation uses a single searchable, paginated product combobox; editing its text clears selection and requires a new explicit choice. The server calculates GST; no order or invoice is created. The current business policy supplies the price-treatment explanation.
+- Tax maintenance: Edit changes category name/HSN with a reason and immutable code; HSN edits require renewed approvals. Category actions are one aligned row: Add rate, Review when needed, and an ellipsis menu for Edit, Deactivate and Remove. The menu includes assigned-product counts and removal blockers and renders outside the table overflow container. Each rate's disclosure offers Change rate and removal where eligible. Confirmation dialogs identify the target and consequences and retain inputs on failure. Rate replacement/cancellation updates both intervals atomically. Previously approved or historically used records remain protected. Pending removals are archived with audit details, not physically erased.
 - Development-only synthetic rates/HSN values remain isolated under `demo` profile; never publish or carry them into production catalog configuration.
 - Initial policy currently assumes Kerala (`32`), GST-inclusive prices and ₹79 shipping below ₹1,499 merchandise subtotal, free otherwise. Shipping/GST proportional allocation and paise rounding are **provisional** and require tax-owner sign-off. See `COMMERCE-DECISIONS.md`.
 - Production tax invoices and credit notes must not be exposed as generated/valid until seller identity, numbering, document output and approvals are available. Order confirmations are not tax invoices.

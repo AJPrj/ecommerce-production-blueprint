@@ -97,3 +97,17 @@ valid-PIN gating, payment changes, stale-response rejection, retry behavior,
 settings activation, customer visibility and the separate admin quote panel.
 
 Official provider contract: [Shiprocket API](https://apidocs.shiprocket.in/).
+
+### Settings and storefront refresh clarification (26 November 2026)
+
+Every saved business-policy revision retains the existing exact-revision tax
+approval requirement. Settings help/save text directs the Admin to GST & tax;
+the action is labelled Approve business policy because it includes seller,
+price-treatment and delivery settings. Existing accepted orders keep snapshots.
+
+Checkout displays current configured delivery/free-shipping terms before address
+completion. Actual GST, delivery charges and totals still require a valid state,
+PIN and server quote. The public policy cache refreshes on mounting and on return
+to the page (focus/visibility); concurrent requests are deduplicated. Refreshed
+policy data triggers a new checkout quote while preserving entered delivery
+fields. Saved-order/payment recovery continues to display its accepted snapshot.

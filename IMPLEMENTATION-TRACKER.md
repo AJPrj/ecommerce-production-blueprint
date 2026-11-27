@@ -1,6 +1,137 @@
 # E-Commerce Implementation Tracker
 
-Last updated: 2026-11-25
+Last updated: 2026-11-27
+
+### Explicit GST category deletion — 2026-11-27
+
+- Categories & Rates now offers a visible Delete button per category, with a
+  confirmation naming the category, required deletion reason, pending-command
+  guard, retryable errors and configuration/approval refresh after success.
+- The ADMIN/CSRF-protected DELETE endpoint archives unused categories, including
+  approved ones, while preserving rate/approval rows, audit history and existing
+  order snapshots. All assigned products, including drafts and archived products,
+  block deletion. Category locks serialize assignment and new rates with deletion.
+- Reuses V68 archive markers, revision checks, category/rate locks and detailed
+  audit records. Deleted categories/rates leave configuration and approval lists
+  and effective lookup; codes stay reserved. No new migration is needed.
+  This explicit deletion behavior supersedes the earlier approval-history blocker
+  for category deletion. Individual rate removal policy remains unchanged.
+- The corrected implementation targets `gemini-ui-imprvmnt` in both application
+  repositories. Stash conflicts were resolved by retaining that branch's approval
+  reviews and maintenance implementation; the duplicate `deleted_at` migration
+  was removed. The UI captures a reviewed maintenance revision before deletion.
+  Rebuild/restart the matching backend before using it. No live categories have
+  been deleted.
+- Verification on the corrected branch passed 34 backend tests across tax
+  administration, maintenance and engine suites, 18 focused UI tests, scoped
+  Java formatting, frontend lint, backend packaging and the frontend production
+  build. Git reports no unresolved conflicts in either repository. Both stashes
+  are retained. The running application was not restarted.
+
+### Approval sources and change review — 2026-11-26
+
+- Pending approvals now show their originating section, original change reason,
+  author/time, exact revision and previous/new values. Filters separate tax
+  categories, GST rates and business settings; tax requests are grouped by category.
+- Business settings compare against the last approved policy and retain reasons
+  from intervening saves. Tax changes retain the recorded approval baseline and
+  subsequent edits, including category HSN changes affecting dependent rates.
+  Approval reasons remain separate from the reasons for changing configuration.
+- Category approval precedes dependent rate approval. Review dialogs retain their
+  captured revision and disable approval if refreshed data has changed. Older
+  backend contracts without review context disable approval until refreshed.
+- Additive V69 records tax review snapshots. Historical values/reasons that were
+  never recorded are explicitly unavailable; no invented history or automatic
+  approvals are introduced. Restart the matching backend to apply V69 and expose
+  the review contract. The running application service was left under owner control.
+- Backend verification passed 34 tests across approval context, administration and
+  maintenance, using disposable test services. All 21 focused UI tests passed on
+  the single-worker rerun after one initial timeout under local load. Frontend
+  production build, Java formatting and backend packaging passed.
+
+### Settings approval guidance and checkout delivery visibility — 2026-11-26
+
+- Verified the running public business-policy API returns free shipping enabled
+  with a ₹5,000 threshold. The reported ₹2,299 cart is below that minimum; its
+  summary was also waiting for delivery state/PIN, so no delivery quote existed.
+- Corrected Settings help/save text: saving creates a policy revision and that
+  revision needs GST approval before normal-profile checkout can use it. Added
+  the GST & tax link and labelled the action Approve business policy, with scope
+  and revision guidance. The existing approval rule is retained.
+- Checkout now displays the configured delivery/free-shipping terms before quote
+  calculation and asks for state/PIN explicitly. It still shows a numeric charge
+  or FREE only from a server quote or an accepted order snapshot.
+- Public policy refreshes on mounting, window focus and return from a background
+  tab, with in-flight request deduplication and listener cleanup. A policy refresh
+  triggers a fresh checkout quote without discarding entered delivery details.
+- Verified 62 UI tests (settings, approval workspace, checkout, public-policy
+  refresh and delivery offers), 20 existing backend delivery/GST integration tests,
+  and the production build. Scoped lint has the existing settings form-effect
+  warning and no errors. Live Chrome confirmed the Settings guidance and the
+  ₹5,000 threshold in the checkout summary. No settings/approvals/orders were
+  changed in the live application. No backend API, schema or service changes.
+
+### Compact GST row actions — 2026-11-26
+
+- Replaced stacked Edit / More actions / Add rate controls with one horizontal
+  action group: Add rate, Review where needed and an accessible ellipsis menu.
+  Edit, Deactivate and Remove live in the menu; blockers appear inside it.
+- The menu renders outside the responsive table so it remains visible at the
+  table boundaries. Desktop controls align at 38px and mobile targets use 44px.
+- Verified the existing signed-in Chrome tab: aligned row actions, full popup
+  contents and Escape dismissal. No configuration was saved or approved.
+  Thirteen affected UI tests, production build and scoped lint passed.
+
+### Tax maintenance and correction actions — 2026-11-26
+
+- Added category editing with fixed codes, deactivation after product reassignment,
+  atomic rate replacement and removal of unused, never-approved entries. Removal
+  archives rows and preserves audit history. Previously approved rates/categories
+  remain protected even when an HSN correction clears their current approvals.
+- HSN edits reset category/rate approvals and retain the prior approval details.
+  Rate changes retain the original end date, close the predecessor at the day
+  before the replacement and require new approval. Removing an unused replacement
+  restores the predecessor's interval, including same-day correction with products
+  assigned when no orders used the pending replacement.
+- V68 adds revisions, permanent approval provenance, archive markers, replacement
+  links, audit detail storage and reference lookup indexes. Revision checks and
+  category locks serialize edits, rate changes, approval and product assignment.
+  Two competing replacement requests produce one accepted change and one conflict.
+- Admin dialogs require reasons, show blockers and consequences, retain failed
+  inputs, prevent duplicate saves and refresh configuration/approval metadata.
+  Category retirement sits under More actions; rate correction/removal is in the
+  rate history disclosure. No separate Reject/maker-checker workflow was added.
+- Verified 63 backend tests across tax maintenance, existing GST, publication and
+  catalog mutations; 16 UI tests; backend archive and frontend production builds;
+  scoped frontend lint and diff checks. Formatter-only changes outside tax were
+  discarded. Tests used disposable PostgreSQL/Redis services.
+- Restarted only the verified workspace development backend with the unchanged
+  local environment. V68 applied successfully to the local database and the
+  application started. Live visual verification still reaches Admin sign-in; no
+  tax values or approvals were changed through the running admin application.
+
+### Simplified GST administration — 2026-11-26
+
+- Replaced the stacked setup/approval/preview page with Categories & Rates,
+  Pending Approvals and Test GST Calculation tabs. Category names lead the
+  summary; current rates and approval status are visible, rate history is
+  expandable, and creation forms open in dialogs.
+- The calculator has one keyboard-accessible product combobox with bounded
+  50-item backend search/pagination and loading, empty, error and retry states.
+  Editing the search clears a previous selection (superseding the earlier
+  separate search/select behavior below). Selection is always an explicit ID.
+- Retained server GST calculations, audit approval reasons, policy revision
+  checks and demo/inactive restrictions. Saving refreshes setup and approval
+  queries without approving configuration. No backend/API/schema changes.
+- Automated verification covers selection, paging, retries, pending-only review,
+  policy approval revision, save failures, refresh and unavailable approval status.
+  All 10 GST tests and 33 catalog tests passed, along with the production build,
+  scoped GST lint and diff checks. Updated an outdated catalog test label to match
+  the existing New attribute action. Broader route/catalog lint retains pre-existing
+  warnings; the new GST components have no lint warnings.
+  Live visual review requires admin login; documented development credentials
+  were rejected by the local running application. No tax configuration was saved
+  or approved during browser verification.
 
 ### GST preview product selection repair — 2026-11-25
 

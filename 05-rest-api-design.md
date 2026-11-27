@@ -491,3 +491,51 @@ means dynamic inheritance from the existing primary SKU's whole image set.
 Admin responses preserve these raw empty fields; public detail/options, exact
 wishlist projections and cart return effective images. Any custom image set
 disables inheritance for that variant. No request or schema fields are added.
+
+### Admin tax maintenance (2026-11-26)
+
+Category deletion update (2026-11-27): `DELETE /api/v1/admin/tax/categories/{code}`
+requires ADMIN, CSRF and a JSON body containing the reviewed `expectedRevision`
+and nonblank `reason` (maximum 255 characters). It returns 204 after soft deletion,
+409 for stale revisions or any assigned products (including drafts and archived
+products), and 404 for missing/deleted codes.
+Unlike the older unused-entry removal action below, explicit category deletion
+also permits unused approved categories: their category/rate rows and approvals
+are retained. The existing V68 `removed_at` markers archive the category and all
+its remaining rates atomically; no new migration is needed. Archived entries are
+excluded from configuration, approval work and runtime lookups. Deleted codes
+remain reserved. Historical orders are unchanged. Product assignment and rate
+creation take the same category lock as deletion to serialize concurrent writes.
+The endpoint uses the maintenance service's existing revision checks, locks and
+detailed audit records. The UI requires maintenance metadata and captures its
+reviewed revision when opening the confirmation. Deploy the matching backend
+before using the new UI action.
+
+All routes below are under `/api/v1/admin/tax`, require ADMIN authorization and use the existing CSRF protection. Commands require `expectedRevision` (nonnegative) and a nonblank `reason` (maximum 255 characters). Conflicts return 409 without partial changes; missing/removed targets return 404.
+
+- `GET /maintenance`: category/rate revisions, category product counts, removal eligibility and explanations.
+- `PUT /categories/{code}`: `description`, `hsnSacCode`, revision and reason. Codes cannot be changed. HSN changes invalidate affected tax approvals.
+- `POST /categories/{code}/deactivate`: blocks assigned products; retains configuration and approval history.
+- `POST /categories/{code}/remove`: archives unused, never-approved categories after rate/product/order reference checks.
+- `POST /rates/{id}/change`: `ratePercent`, `effectiveFrom`, revision and reason; returns the replacement `id`. Ends the source and creates an unapproved replacement atomically.
+- `POST /rates/{id}/remove`: archives an unused, never-approved rule; restores its predecessor interval when removing an unused replacement.
+
+Category/rate approval status now includes `revision`. Existing approval commands accept an optional `expectedRevision` for compatibility; the Admin UI sends the revision it reviewed. Removed entries are excluded from configuration lists, approval queues, overlap checks and effective rate lookup. Retired categories are excluded from pending approval work. V68 preserves approval provenance, revisions, archived rows and detailed tax configuration audit history.
+
+### Approval review context (2026-11-26)
+
+`GET /api/v1/admin/tax/approvals` adds a `changes` map keyed by
+`category:{code}`, `rate:{id}` and `policy:{revision}` for pending items.
+Each entry includes change kind, source sections, human change reason (nullable),
+author/time, field-level before/after values, history availability, comparison
+revision and intervening save reasons. Business-policy changes compare against
+the last approved effective policy. Tax changes compare with the latest recorded
+approval snapshot, retaining later edit reasons. Missing legacy context is explicit;
+older system-generated audit reasons are not relabelled as human explanations.
+
+Category/rate creation accepts optional `reason` for API compatibility; the Admin
+UI requires it. Provided reasons must contain non-whitespace text and be at most
+255 characters. V69 records structured tax change and approval snapshots. Existing
+approval authorization, synthetic-data restrictions and exact revision checks remain.
+Deploy the backend/migration with the new UI: the UI blocks approval when the
+review-context contract is unavailable. No automatic approval or rejection is added.
