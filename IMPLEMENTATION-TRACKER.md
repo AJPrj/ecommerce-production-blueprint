@@ -1,5 +1,157 @@
 # E-Commerce Implementation Tracker
 
+### SEO and newsletter availability review fixes — 2026-12-13
+
+- Product deep links now return product-specific HTML metadata before JavaScript,
+  then load the current Vite app assets. Existing slugs remain stable when names
+  change. Sitemap URLs use the configured `STOREFRONT_PUBLIC_ORIGIN` instead of
+  request Host. See [Product SEO](SEO.md).
+- Newsletter confirmation and unsubscribe pages and POST APIs stay usable during
+  maintenance and staff preview; signup remains gated.
+
+### Newsletter subscriptions and campaigns — 2026-12-13
+
+- Replaced footer-only scrolling and local success messages with `/newsletter`,
+  a shared consent/signup form, backend persistence and queued confirmation email.
+  Confirmation and unsubscribe pages clear bearer fragments and require explicit
+  CSRF-protected actions. Guests can subscribe without a customer account.
+- ADMIN-only Newsletter workspace provides subscriber counts/filtering/pagination,
+  versioned drafts, explicit review/queue, frozen confirmed audiences, delivery
+  counts and eligible terminal-failure retries. Queued content is immutable and
+  send replay/concurrency cannot duplicate the audience.
+- V78 adds subscriber consent states, campaigns, a leased delivery outbox and bounded
+  hashed request budgets. Purpose-separated signed tokens are reconstructed from
+  non-bearer generations without storing raw links. Current consent is rechecked
+  before sending; unsubscribe suppresses waiting mail and requires fresh confirmed
+  consent for later enrollment. Existing order/invoice/account email is unchanged.
+- Reuses existing SMTP with disabled-by-default `NEWSLETTER_*` configuration. No
+  live provider settings, environment files, production data or deployment changed.
+  See [Newsletter](NEWSLETTER.md) for setup and remaining operational limits.
+- Verification passed **42 distinct backend tests**: the first 38-case run covered
+  newsletter (21), storefront pages/social links (7), security failures (8) and
+  migration upgrade preservation (2). The final newsletter-only run passed 25
+  cases, adding disabled-signup/continued-unsubscribe, disabled draft preparation
+  and the full admin HTTP workflow. Both runs used fresh disposable PostgreSQL 16
+  and Redis 7, mocked newsletter SMTP, disabled other providers and automatic
+  container/volume cleanup. Java compilation, scoped Spotless and `bootJar` passed.
+- **67 frontend tests across six suites** passed for newsletter signup/actions,
+  footer routing, admin review/queue, promotional-popup exclusions, info pages and
+  the admin console. A final two-case action-title/StrictMode check also passed.
+  TypeScript/Vite production build, focused ESLint and whitespace checks passed;
+  existing Sass deprecation notices remain. The first new admin tests exposed an
+  ambiguous campaign-button accessible name; explicit labels fixed all four cases.
+- Browser checks verified the local newsletter page at desktop and 390px phone
+  sizes (no horizontal overflow), plus the standalone unsubscribe screen. Checks
+  caught/fixed the missing storefront layout class and excluded newsletter routes
+  from promotional popups. No live mailbox confirmation/campaign send was tested.
+  The initial native PostgreSQL fallback could not connect; the successful runs
+  used the repository's disposable Docker services instead.
+
+### Staff session lifetime — 2026-12-05
+
+- Added configurable 30-minute inactivity and 8-hour maximum authenticated
+  staff-session defaults, enforced server-side using Redis session attributes.
+  Ordinary API traffic/polling cannot move either authentication time or the
+  explicit activity timestamp; only the authenticated CSRF-protected activity
+  endpoint renews idle time. The maximum lifetime never renews.
+- Frontend reports sampled trusted foreground interactions, with cancellation,
+  bounded frequency and no timer-driven keepalive/retries. Existing staff
+  sessions require reauthentication. Customer session policy is unchanged.
+- No migration, new service or deployment. Matching frontend/all backend replicas
+  must be rolled out together. See [staff sessions](ADMIN-SESSIONS.md).
+- Verification: 13 focused backend and 21 frontend tests passed, along with
+  backend packaging, frontend production build and focused frontend lint.
+  Redis integration coverage was compiled but not run: Docker's engine was
+  stopped. Existing sessions and coordinated rollout are documented.
+
+### Authentication bot protection — 2026-12-04
+
+- Added optional Turnstile to customer login/registration, staff password login,
+  and customer forgot-password. Tokens travel in a dedicated header; backend
+  method annotations fix the expected action. Server-side success, exact hostname,
+  timestamp and action checks fail closed. Widget loading/expiry/errors, retries,
+  proof reset, and required-but-missing configuration have explicit UI states.
+- V75 adds bounded hashed verification budgets before external calls. Existing
+  login/registration budgets remain; staff password attempts now share the
+  account budget. Added explicit trusted proxy address resolution, configurable
+  authentication limits and bounded SQL/transaction behavior. Corrected older
+  throttle documentation that described controls not wired into this branch.
+- Production activation requires approved hostnames, real Cloudflare keys, both
+  required flags, and verified proxy/origin settings. No Cloudflare settings,
+  hosting secrets, application restart, live provider calls, or deployment were
+  performed. Setup and verification are recorded in [Turnstile](TURNSTILE.md).
+- Verification passed 65 distinct backend and 56 frontend tests across the final
+  regression runs, including dummy-key policy, malformed responses, repeated
+  forwarding headers, and preserved staff email-code verification. Both builds,
+  scoped Java formatting, focused frontend lint and whitespace checks passed.
+
+### Customer payment retries and recovery — 2026-12-04
+
+- Fixed checkout's retry eligibility to include the backend's `RETRY_REQUIRED`
+  state. Failed SDK attempts close their modal and use application-controlled
+  retries; script downloads share loading, have a bounded timeout, and remove
+  failed downloads before retry.
+- Added owner/CSRF-protected payment recovery on the existing order. Provider
+  reconciliation precedes retry, with authorization/capture/unknown/review gates
+  and active reservation expiry checks. Order confirmation/tracking link to
+  checkout recovery, including empty-cart and missing-session-storage cases.
+- Uncertain confirmation offers an explicit status check. Temporary restoration
+  failures retain recovery data; uncertain place-order responses must replay the
+  original request/key before new placement or coupon changes.
+- Verification: 76 distinct backend payment/checkout tests and 67 focused frontend
+  tests passed across the regression runs. Both production builds, scoped Java
+  formatting, focused lint, and whitespace checks passed. Run details are
+  recorded in [payment recovery](PAYMENT-RECOVERY.md). No migration, live payment,
+  provider-setting change, restart, or deployment was performed.
+
+### Block email-only staff recovery — 2026-12-03
+
+- Supersedes the staff email-recovery behavior in the initial lifecycle entry
+  below. Recovery requires an active CUSTOMER account with no other roles, checked
+  both at token issuance and consumption under the account lock. Staff-only and
+  mixed accounts cannot use old tokens, and queued requests cannot issue a token
+  after staff access is granted. Public responses remain generic.
+- Staff recovery screens explain independently verified manual recovery; legacy
+  staff links clear their fragments and expose no password form. Authenticated
+  current-password changes and mandatory initial-password replacement remain.
+- No new migration, hosted change, or automated administrator recovery endpoint.
+  All backend replicas must be updated to close the public recovery path. See
+  [staff passwords](STAFF-PASSWORDS.md).
+- Verification passed 45 backend integration tests: recovery (19), staff login
+  verification (16) and customer accounts (10). Recovery regression cases cover
+  all seven staff roles, both staff-only and mixed identities, real previously
+  issued tokens with a current version, unchanged credentials/flags/audits after
+  rejection, and a role grant between queueing and issuance. The repository runner
+  used disposable PostgreSQL/Redis services, mocked SMTP, and removed its containers.
+- All 39 frontend tests passed across recovery, staff password changes and the
+  admin console. Final TypeScript/Vite build, focused lint and whitespace checks
+  passed. Existing Sass deprecation notices remain. No live deployment, mailbox
+  probe or provider change was performed.
+
+### Staff password lifecycle — 2026-12-03
+
+- Added own-password changes for every staff role, mandatory replacement of
+  administrator-assigned passwords, server-enforced workspace restriction and
+  staff email recovery. V74 flags existing staff and all newly created staff
+  begin with the restriction. Session versions, recovery links and pending login
+  challenges are revoked after changes/resets; email-code login stays required.
+- Verification: 52 distinct backend integration tests passed across login
+  verification (16), recovery (17), customer accounts (10) and staff administration
+  (9). The first run passed 51 and exposed one staff-role fixture that assumed
+  onboarding was complete; explicitly completing that fixture's onboarding made
+  the final nine-test rerun pass. Runs used disposable PostgreSQL/Redis and mocked
+  SMTP. Containers were removed by the repository runner. Backend compilation and
+  Java formatting passed; an initially unquoted PowerShell formatter property was
+  corrected, followed by formatting with an absolute path.
+- Frontend verification: all 68 tests in five suites passed with one worker after
+  the initial parallel run had one existing order-queue redirect timeout. The
+  password form's five tests passed again after the final submission/visibility
+  refinements. Final TypeScript/Vite production build and focused lint passed;
+  existing Sass notices remain. No live browser or SMTP-delivery acceptance was
+  performed.
+- See [staff passwords](STAFF-PASSWORDS.md) for API contracts and coordinated
+  backend/frontend rollout. No deployment or live-account change was performed.
+
 Last updated: 2026-11-27
 
 ### Explicit GST category deletion — 2026-11-27

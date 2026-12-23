@@ -27,6 +27,12 @@ Support:
 - Required password and email-code verification for staff
 - Login throttling
 
+Customer login/registration, staff password login, and customer password-recovery
+requests support server-validated Turnstile. Staff and customer password attempts
+share the account budget; verified proxy identity is required before trusting
+forwarding headers. See [Turnstile deployment and verification](TURNSTILE.md) and
+[current authentication throttles](AUTHENTICATION-THROTTLING.md).
+
 Customer password recovery uses expiring, single-use hashed tokens, generic
 request responses, asynchronous SMTP delivery, public-endpoint throttling,
 trusted reset URLs and authorization-version session revocation. Its configured
@@ -46,6 +52,11 @@ Password storage:
 - Never encrypt passwords.
 
 ## 3. Browser credentials
+
+Staff sessions enforce configurable 30-minute foreground inactivity and 8-hour
+absolute authenticated lifetime defaults. Background API polling cannot renew
+the idle timestamp. See [staff session policy](ADMIN-SESSIONS.md) for the
+activity contract, existing-session rollout and regression coverage.
 
 For cookie-based authentication:
 

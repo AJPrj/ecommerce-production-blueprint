@@ -422,7 +422,7 @@ Do not stream large images through the application server unnecessarily.
 
 ## 13. SEO/customer storefront
 
-If organic search matters, use an SSR/SSG-capable React architecture for public product/category pages or another SEO strategy. Keep the admin console CSR-oriented.
+Public product deep links now receive backend-generated HTML metadata through the frontend Nginx route, then boot the CSR application from the current Vite entry. This covers product share previews and structured data without changing admin rendering. Category pages remain CSR; use SSR/SSG or another server-visible strategy if category search indexing becomes a requirement. See [Product SEO](SEO.md).
 
 The earlier specification explicitly called out SEO/speed for the storefront and CSR/code splitting for the admin application. fileciteturn3file1L1051-L1055
 

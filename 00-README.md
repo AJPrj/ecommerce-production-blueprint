@@ -75,11 +75,17 @@ The dedicated Admin/business console experience is defined in [PART XVIII — De
 | XVIII | [Dedicated Admin Console Blueprint](18-admin-console-blueprint.md) |
 | Homepage merchandising | [Selections, bestseller ranking and API contracts](HOMEPAGE-MERCHANDISING.md) |
 | Customer password recovery | [Reset flow, Brevo configuration and API contracts](PASSWORD-RECOVERY.md) |
+| Product SEO | [Product HTML, stable URLs and sitemap origin](SEO.md) |
 | Admin login verification | [Required email code, Brevo setup and rollout](ADMIN-LOGIN-VERIFICATION.md) |
+| Staff session lifetime | [Foreground inactivity, maximum lifetime and rollout](ADMIN-SESSIONS.md) |
+| Staff passwords | [Required initial-password changes, self-service changes and recovery restrictions](STAFF-PASSWORDS.md) |
 | Security assessment and implementation | [Evidence, prioritized findings, fixes and release gates (2026-11-10)](SECURITY-AUDIT-IMPLEMENTATION.md) |
 | Security rollout | [Named administrator bootstrap, V54 retirement and configuration prerequisites](ADMINISTRATOR-BOOTSTRAP.md) |
 | Customer invoices | [B2C invoice/credit-note behavior, configuration and release gates](INVOICING.md) |
 | Customer order email | [Approved template, enablement and durable delivery](CUSTOMER-ORDER-EMAIL.md) |
+| Newsletter | [Guest subscriptions, confirmed consent, campaigns and unsubscribe](NEWSLETTER.md) |
+| Customer payment recovery | [Safe retries, status checks and order recovery](PAYMENT-RECOVERY.md) |
+| Authentication bot protection | [Turnstile, request budgets and trusted proxies](TURNSTILE.md) |
 | Checkout delivery pricing | [Live rates, saved charges and courier visibility](CHECKOUT-DELIVERY-PRICING.md) |
 | Shipping integration | [Shiprocket HLD](Shiprocket-Integration-HLD.md) and [implementation progress](SHIPROCKET-IMPLEMENTATION.md) |
 

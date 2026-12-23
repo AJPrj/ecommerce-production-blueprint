@@ -54,7 +54,10 @@ inactive and non-customer accounts:
 {"message":"If an account exists for this email, you will receive a password reset link."}
 ```
 
-Only an active account with the `CUSTOMER` role is eligible for customer recovery.
+Only active accounts with the CUSTOMER role and no other roles are eligible for
+email recovery. Staff-only and mixed customer/staff accounts are excluded at both
+issuance and consumption, including previously issued links. Staff recovery
+requires independent identity verification; see [staff passwords](STAFF-PASSWORDS.md).
 Malformed input is rejected. Request throttling protects the public endpoints
 and limits repeated delivery to a mailbox without revealing account existence.
 Forgot requests allow ten per source IP and 500 globally per 15 minutes;
@@ -120,7 +123,8 @@ The token, response and session controls follow the
 
 The green confirmation means the API accepted a request. SMTP delivery happens
 asynchronously; it is not proof of mailbox delivery. Unknown, inactive,
-staff-only or ambiguous accounts receive the same response without email.
+staff (including mixed customer/staff), roleless or ambiguous accounts receive
+the same response without email.
 The same response also applies after the three-request mailbox limit within a
 fixed 30-minute window. Allow the window to pass before repeated testing.
 

@@ -47,6 +47,20 @@ Account order cards initially show two item types. A keyboard-accessible button
 expands all remaining items within that order and collapses them again, with
 `aria-expanded` and `aria-controls`. Expansion performs no API mutation.
 
+## Buy again from customer orders — 2026-12-12
+
+Customer order item responses also include nullable `productVariantId` from the
+saved purchased variant reference. For older responses without it, the account
+looks up the current published product by the returned `productId` and selects
+only an exact matching SKU. A missing or ambiguous match is reported as unavailable
+rather than substituting another variant.
+The account's Buy again action adds each original variant and quantity to the
+existing cart through `POST /api/v1/cart/items`; it never copies historical prices,
+discounts, or shipping into the cart. The cart API validates current publication,
+stock, and quantity limits. If a line cannot be added, other lines are attempted
+and the account page reports the partial result. Checkout still recalculates all
+commercial values. This adds no reorder endpoint or database migration.
+
 ## Implemented packaging reads and plan review — 2026-11-15
 
 - `GET /api/v1/admin/shipping/packaging/presets` is restricted to ADMIN and

@@ -1,5 +1,16 @@
 # Key Architecture Decisions
 
+## Newsletter subscriptions and campaigns — 2026-12-13
+
+Owner-approved newsletters use a separate guest subscription/consent lifecycle,
+24-hour confirmation, purpose-separated signed links and a dedicated PostgreSQL
+delivery outbox. Explicit ADMIN-reviewed campaigns freeze content and confirmed
+audience atomically; workers recheck current consent and suppress waiting mail
+after unsubscribe. The existing SMTP transport is reused, with bounded leased
+retries and disabled-by-default activation. Customer accounts and transactional
+notifications remain independent. See [Newsletter](NEWSLETTER.md) for contracts,
+secret configuration and delivery limits.
+
 ## 1. Modular monolith first
 Chosen to preserve transactional simplicity and reduce operational overhead. Domain boundaries remain explicit so services can be extracted later.
 
@@ -27,7 +38,26 @@ Orders retain product, price, tax and address snapshots so historical documents 
 ## 7. Durable idempotency
 Critical commands are safe to retry.
 
+Customer payment recovery reuses the original local order, checkout key, and
+provider order. An authenticated, owner-scoped, CSRF-protected recovery command
+checks provider state before offering another payment attempt and requires an
+active unexpired stock reservation. Unknown outcomes require a status check;
+they do not create a replacement order. See [payment recovery](PAYMENT-RECOVERY.md).
+
 ## 8. Explicit state machines
+
+Staff HTTP sessions have independent server-side foreground-activity and
+authenticated-at timestamps. Configurable defaults are 30 minutes idle and
+8 hours absolute; normal polling cannot refresh them. Reuse Redis sessions and
+CSRF protection, with no new infrastructure. See [staff sessions](ADMIN-SESSIONS.md).
+
+Authentication bot protection is a server-enforced gate on the four selected
+public credential/recovery operations. Turnstile complements PostgreSQL request
+budgets and the existing staff email-code verification; it does not grant a
+session or replace authorization. Production enforcement is an explicit,
+coordinated frontend/backend rollout with exact hostname/action checks and no
+provider-outage bypass. See [Turnstile](TURNSTILE.md).
+
 Orders, payments, returns and shipments cannot be mutated into arbitrary states.
 
 ## 9. Compatibility-first database changes
@@ -168,6 +198,14 @@ uses the selection to prefill and preserves edited drafts. The header makes no
 delivery promise or geographic inference. See [delivery location](DELIVERY-LOCATION.md).
 
 ## 19. Required staff email verification
+
+Staff password lifecycle (2026-12-03): require replacement of initial passwords
+before workspace access and support authenticated own-password changes. Email-only
+recovery excludes staff, including mixed customer/staff identities, because the
+same mailbox receives login verification codes. Staff recovery requires independent
+identity proof outside this automated flow. Password changes revoke sessions
+and pending challenges; email-code verification remains required. See
+[staff passwords](STAFF-PASSWORDS.md), including V74 and existing-staff rollout.
 
 All staff roles authenticate with password plus a short-lived code through the
 existing SMTP/Brevo connection. PostgreSQL stores bounded hashed challenges and
