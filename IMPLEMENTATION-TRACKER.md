@@ -1,5 +1,80 @@
 # E-Commerce Implementation Tracker
 
+### Footer policy documents — 2026-12-24
+
+- The footer and site-directory links use the five owner-supplied Word document
+  titles, retaining existing routes and aliases. Shipping, refund, privacy, terms
+  and contact defaults now contain the supplied text, replacing placeholder copy.
+- Extracted all 357 body paragraphs with Word list numbering and explicit line
+  breaks preserved. The owner explicitly requested document-specific addresses
+  and return periods: Terms retains 7 days; Refund retains 3 days; Privacy retains
+  Pullaniparambath Building while the other documents retain their own addresses.
+  No business-policy normalization or legal/compliance approval is implied.
+- Existing system-seeded pages use the new document defaults in the frontend,
+  including the admin editor. Pages saved by staff retain their custom content.
+  This is a frontend default update; no database migration or server-side stored
+  page mutation was performed. Staff saves still use the existing page API.
+- Shared policy rendering preserves headings, ordered/unordered lists and address
+  line breaks. Contact retains its support form; maintenance policy modals render
+  the same formatted defaults. Existing checkout/refund business rules are unchanged.
+- Verification: all 357 source paragraphs passed a verbatim-content comparison;
+  35 focused tests, TypeScript/Vite production build, focused lint and changed-file
+  Prettier checks passed. Existing Sass notices remain. The initial checks caught
+  an ambiguous Privacy Policy query (newsletter consent has a second legitimate
+  link) and unused old helpers; scoped navigation queries and helper cleanup fixed
+  these. Changes are local; no deployment or GitHub push was performed.
+- Local Chrome checks followed all five footer links at 1280px and 390px widths,
+  confirming every source body paragraph, correct routes, policy/footer widths,
+  preserved saved admin copy and the contact form. API data was mocked. Browser
+  evidence is in `output/footer-policies-20261224/browser-results.json`; the width
+  check is scoped to the changed policy content/footer, excluding existing header
+  icon-font fallback overflow in the offline preview.
+
+### Dedicated admin hostname — 2026-12-24
+
+- Configured the production VPS for `https://admin.eyeonbay.com/`, redirecting
+  the root to the existing `/admin/login` page. The existing frontend image,
+  assets and same-origin API serve the subdomain. Owner refinement: storefront
+  `/admin` and `/admin/...` requests now return 404 with no redirect on both HTTP
+  and HTTPS, including `www`. Staff authentication APIs under
+  `/api/v1/auth/admin/` are also blocked on the customer hostnames.
+- The frontend root route loader returns not-found for customer-hostname admin
+  paths, including internal SPA navigation, mixed-case and encoded paths. The
+  customer maintenance page omits the staff sign-in link. Local development and
+  admin-hostname routes retain their existing behavior.
+- Issued a separate Let's Encrypt certificate with HTTP-01 renewal and a
+  post-renewal Nginx reload. Added the exact admin CORS/Turnstile hostname and
+  updated staff order-email links, retaining required Turnstile enforcement and
+  host-only session cookies. Initial hostname setup recreated the existing backend
+  image; the later customer-hostname correction recreated only the frontend.
+- Built the frontend correction from the exact deployed source revision
+  `9f24ae40861618820ec86a168f037134d398ce44`, excluding unrelated support-page work.
+  Its static assets layer onto the existing pinned runtime without dependency
+  changes. The VPS-local `admin-host-only-20261224` image is selected in
+  `images.env`; no image or source was pushed. Include the saved local source
+  guard in the next normal frontend release. Build inputs, activation/rollback
+  script and browser evidence are in `output/admin-domain-only-20261224/`.
+- Backed up the former site and private runtime environment on the VPS before
+  activation. Deployment templates, an idempotent private-env helper and setup/
+  rollback instructions are in `eyeonbay-deployment`.
+- Verification passed Nginx validation, trusted HTTPS login (200), the admin root
+  redirect, admin-origin CSRF (200), login CORS preflight (200), backend
+  health and storefront availability (200). Local helper checks covered existing
+  values, protection flags, idempotence and atomic duplicate-key rejection.
+  The correction additionally passed 29 frontend tests across hostname routing,
+  storefront availability and the admin console; TypeScript/Vite build, focused
+  lint and whitespace checks passed. Existing Sass notices remain.
+- Live checks confirmed 404 without Location headers for customer admin paths
+  over HTTP/HTTPS and `www`, mixed-case/encoded paths and staff login POST API;
+  customer home/CSRF and admin login remain 200. All four containers are healthy.
+  A headless Chrome acceptance check confirmed the customer staff link is absent,
+  internal SPA navigation shows Page not found with no login fields, and the admin
+  hostname renders the login heading/email/password fields. The first browser
+  attempt needed the installed Chrome channel; the next timed out waiting for
+  challenge network activity to stop. The final page-readiness check passed.
+  Full staff password/email-code sign-in remains unverified. No credentials were
+  submitted or mail sent.
+
 ### SEO and newsletter availability review fixes — 2026-12-13
 
 - Product deep links now return product-specific HTML metadata before JavaScript,

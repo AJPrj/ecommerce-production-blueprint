@@ -230,3 +230,18 @@ booking. Historical orders stay unchanged and retired policy keys are ignored.
 Retain the Admin pricing-rule dropdown for future extensions. Its options come
 from the backend's supported-rule registry, with LOWEST the only current rule.
 The proposed median-rate rule is future work. See [checkout delivery pricing](CHECKOUT-DELIVERY-PRICING.md).
+
+## 21. Dedicated admin hostname on the existing application
+
+Owner-approved deployment (2026-12-24): `admin.eyeonbay.com` uses a separate TLS
+certificate and Nginx virtual host, proxying the existing frontend and same-origin
+API. Its root redirects to `/admin/login`. Owner refinement: storefront `/admin`
+and `/admin/...` requests return 404 with no redirect on HTTP and HTTPS, including
+`www`; `/api/v1/auth/admin/` is also blocked on those customer hostnames. A frontend
+root route loader enforces the same not-found behavior for internal SPA navigation,
+and the customer maintenance page omits the staff sign-in link. Backend CORS and
+Turnstile lists explicitly include the
+admin hostname. Session cookies remain host-only, so moving to the admin hostname
+requires signing in there. Authentication, email-code verification and backend
+authorization remain authoritative. This adds no separate application or shared
+parent-domain session. See the deployment repository's admin subdomain instructions.
